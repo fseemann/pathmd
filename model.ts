@@ -1,6 +1,12 @@
 import MarkdownIt from "markdown-it";
 import { launch } from "./browser";
-export async function readModel(file: string, validate = false) {
+import { snapshots } from "./static";
+export async function readModel(
+  file: string,
+  validate = false,
+  capture = false,
+) {
+  let images: Record<string, string> = {};
   const source = await Bun.file(file).text();
   const md = new MarkdownIt({ html: false });
   const tokens = md.parse(source, {});
@@ -124,6 +130,7 @@ export async function readModel(file: string, validate = false) {
       },
       { code: diagrams[0].content, validate },
     );
+    if (capture) images = await snapshots(page, result.edges, cases);
   } finally {
     await browser.close();
   }
@@ -131,5 +138,5 @@ export async function readModel(file: string, validate = false) {
     for (const step of c.steps)
       if (!ids.has(step.id) || !Object.hasOwn(result.edges, step.id))
         throw Error(`${c.title}: unknown edge ${step.id}`);
-  return { cases, result, md, tokens, source, diagrams };
+  return { cases, result, md, tokens, source, diagrams, images };
 }
