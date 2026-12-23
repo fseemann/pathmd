@@ -1,0 +1,59 @@
+import { test, expect } from "bun:test";
+import { launch } from "./browser";
+import { pathToFileURL } from "node:url";
+test("playground exercises the shipped CLI examples at desktop and mobile widths", async () => {
+  const url =
+    process.env.PLAYGROUND ??
+    pathToFileURL("public/playground/index.html").href;
+  if (
+    !process.env.PLAYGROUND &&
+    !(await Bun.file("public/playground/index.html").exists())
+  ) {
+    const build = Bun.spawnSync([process.execPath, "playground.ts"]);
+    expect(build.exitCode, build.stderr.toString()).toBe(0);
+  }
+  const browser = await launch();
+  try {
+    const p = await browser.newPage();
+    p.setDefaultTimeout(3000);
+    const errors: string[] = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url());
+    });
+    await p.goto(url);
+    const frame = p.frameLocator("iframe");
+    await frame.locator("#tabs button").first().waitFor();
+    await p.selectOption("#scenario", "cancel-order");
+    await p.selectOption("#step", "4");
+    await frame
+      .locator("path.active[data-id=refund]")
+      .waitFor({ state: "attached" });
+    expect(await frame.locator("path.active").count()).toBe(1);
+    await p.click("[data-mode=html]");
+    await frame.locator("h1").waitFor();
+    await p.click("[data-mode=svg]");
+    await p.selectOption("#scenario", "track-shipment");
+    await p.waitForSelector('img[src*="track-shipment.svg"]');
+    await p.click("[data-mode=all]");
+    expect(await p.locator("img").count()).toBe(4);
+    await p.click("[data-mode=wiki]");
+    await frame.locator("summary").first().click();
+    await frame.locator("details[open] img").waitFor();
+    await p.click("[data-mode=validate]");
+    await p.click("#invalid");
+    expect(await p.locator("main").innerText()).toContain("unknown edge");
+    await p.setViewportSize({ width: 390, height: 844 });
+    for (const mode of ["widget", "html", "svg", "all", "wiki", "validate"]) {
+      await p.click(`[data-mode=${mode}]`);
+      expect(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+}, 30000);
