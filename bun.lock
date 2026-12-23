@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "orderpaths",
+      "name": "paths",
       "dependencies": {
         "markdown-it": "^15.2.1",
         "mermaid": "11",

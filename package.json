@@ -1,5 +1,5 @@
 {
-  "name": "orderpaths",
+  "name": "paths",
   "module": "index.ts",
   "type": "module",
   "private": true,
