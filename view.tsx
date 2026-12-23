@@ -17,6 +17,11 @@ const {
   edges: Record<string, string[]>;
 } = JSON.parse(document.getElementById("model")!.textContent!);
 const map = document.querySelector<SVGSVGElement>("svg")!;
+const settings = new URLSearchParams(location.search);
+const main = document.querySelector("main")!;
+if (settings.get("theme") === "dark") document.body.dataset.theme = "dark";
+if (settings.get("mode") === "compact") main.dataset.mode = "compact";
+if (settings.get("controls") === "false") main.dataset.controls = "false";
 const download = document.getElementById("download");
 if (download)
   download.onclick = () => {

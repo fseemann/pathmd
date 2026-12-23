@@ -217,6 +217,44 @@ pre {
     font-size: 21px;
   }
 }
+main[data-controls="false"] #tabs,
+main[data-controls="false"] aside {
+  display: none;
+}
+main[data-controls="false"] .layout {
+  display: block;
+}
+main[data-mode="compact"] aside {
+  min-height: 0;
+  padding: 6px;
+}
+main[data-mode="compact"] button.row {
+  padding: 4px;
+  font-size: 12px;
+}
+main[data-mode="compact"] #tabs {
+  padding: 5px;
+}
+body[data-theme="dark"],
+body[data-theme="dark"] section,
+body[data-theme="dark"] button {
+  background: #12272d;
+  color: #eef6f4;
+  border-color: #41605f;
+}
+body[data-theme="dark"] :is(p, ol, code, header, header b) {
+  color: #9fe0d1;
+}
+body[data-theme="dark"] button:is(:hover, [aria-pressed="true"]),
+body[data-theme="dark"] #tabs [aria-pressed="true"] {
+  background: #126153;
+}
+body[data-theme="dark"] .canvas {
+  background: radial-gradient(#294346 0.8px, transparent 1px) 0 0/18px 18px;
+}
+body[data-theme="dark"] #map path.active {
+  stroke: #53e2b9 !important;
+}
 @media print {
   header,
   #tabs,

@@ -18,8 +18,19 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
   const file = dir + "/widget.html";
   const input = dir + "/private.md";
   const paragraph = "Private wiki introduction";
-  await Bun.write(input, paragraph + "\n\n" + await Bun.file("orders.md").text());
-  render(input, "--format", "widget", "--usecase", "track-shipment", "-o", file);
+  await Bun.write(
+    input,
+    paragraph + "\n\n" + (await Bun.file("orders.md").text()),
+  );
+  render(
+    input,
+    "--format",
+    "widget",
+    "--usecase",
+    "track-shipment",
+    "-o",
+    file,
+  );
   const html = await Bun.file(file).text();
   expect(html.includes(paragraph)).toBe(false);
   expect(html).toContain("<title>Paths diagram</title>");
@@ -44,6 +55,18 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
     await p.goto("file://" + file + "?usecase=overview");
     await p.waitForSelector("#tabs button");
     expect(await p.locator("path.active").count()).toBe(0);
+    await p.goto(
+      "file://" +
+        file +
+        "?theme=dark&mode=compact&controls=false&usecase=place-order&step=99",
+    );
+    await p.waitForSelector("path.active[data-id=capture]", {
+      state: "attached",
+    });
+    expect(await p.locator("aside").isVisible()).toBe(false);
+    expect(await p.locator("#tabs").isVisible()).toBe(false);
+    expect(await p.locator("body").getAttribute("data-theme")).toBe("dark");
+    expect(await p.locator("main").getAttribute("data-mode")).toBe("compact");
   } finally {
     await browser.close();
   }
