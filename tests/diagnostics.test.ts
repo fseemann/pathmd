@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { diagnostic, formatDiagnostic, suggest } from "./diagnostics";
-import { report } from "./reports";
+import { diagnostic, formatDiagnostic, suggest } from "../src/diagnostics";
+import { report } from "../src/reports";
 
 test("unknown edges include the nearest plausible ID and source location", () => {
   const hint = suggest("authorise", ["AuthoriseX", "authorize", "refund"]);

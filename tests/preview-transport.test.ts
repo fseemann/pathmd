@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { servePreview } from "./adapters/preview";
+import { servePreview } from "../src/adapters/preview";
 
 test("preview exposes only published files on loopback and removes its workspace", async () => {
   const root = mkdtempSync(join(tmpdir(), "paths-source-"));

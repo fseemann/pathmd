@@ -1,9 +1,9 @@
-import { launch } from "./browser";
+import { launch } from "../src/adapters/browser";
 import { pathToFileURL } from "node:url";
 import { readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 const base = process.argv[2] ?? pathToFileURL("public/wiki/index.html").href;
-const files = readdirSync("demo", { recursive: true, encoding: "utf8" }).filter(
+const files = readdirSync("demo/wiki", { recursive: true, encoding: "utf8" }).filter(
   (f) => f.endsWith(".md"),
 );
 assert.ok(files.length >= 20);

@@ -9,7 +9,7 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     !process.env.PLAYGROUND &&
     !(await Bun.file("public/playground/index.html").exists())
   ) {
-    const build = Bun.spawnSync([process.execPath, "playground.ts"]);
+    const build = Bun.spawnSync([process.execPath, "scripts/playground.ts"]);
     expect(build.exitCode, build.stderr.toString()).toBe(0);
   }
   const browser = await launch();

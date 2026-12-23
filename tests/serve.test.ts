@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { launch } from "./browser";
-import { previewBuild } from "./serve";
-import { runtime } from "./runtime";
+import { previewBuild } from "../src/serve";
+import { runtime } from "../src/runtime";
 const map = "```mermaid\nflowchart LR\n A first@--> B\n B second@--> C\n```";
 const flow =
   "# Buy\n\n[System architecture](map.md)\n\n## Pay\n\n1. `first` Start\n2. `second` Finish";

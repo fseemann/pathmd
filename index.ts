@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
-import { inspect } from "./inspect";
-import { compile } from "./model";
-import { options, usage } from "./options";
-import { staticFiles } from "./static";
-import { runtime, preview } from "./runtime";
-import { serve } from "./serve";
-import { build } from "./build";
-import { renderHtml } from "./html";
+import { inspect } from "./src/inspect";
+import { compile } from "./src/model";
+import { options, usage } from "./src/options";
+import { staticFiles } from "./src/static";
+import { runtime, preview } from "./src/runtime";
+import { serve } from "./src/serve";
+import { build } from "./src/build";
+import { renderHtml } from "./src/html";
 async function main() {
   const args = Bun.argv.slice(2);
   if (args.includes("--help")) return console.log(usage);

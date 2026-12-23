@@ -1,5 +1,5 @@
 import { runtime, playground } from "./playground-runtime";
-import { compile } from "./model";
+import { compile } from "../src/model";
 const { documents, markdown, diagrams } = runtime;
 const write = (path: string, body: string) =>
   documents.writeFiles(new Map([[path, body]]));
@@ -9,11 +9,12 @@ function cli(...args: string[]) {
   if (result.exitCode !== 0) throw Error(result.stderr.toString());
   return result.stdout.toString().trim();
 }
-const source = await documents.read("orders.md");
+const example = "demo/orders.md";
+const source = await documents.read(example);
 const { cases } = await compile(markdown.parse(source), diagrams, "validate");
 await write(dir + "orders.md", source);
 await write(dir + "invalid.md", source.replace("`refund`", "`unknownRefund`"));
-const inspection = cli("inspect", "orders.md", "--format", "json");
+const inspection = cli("inspect", example, "--format", "json");
 const invalidReport = Bun.spawnSync([
   process.execPath,
   "index.ts",
@@ -30,7 +31,7 @@ const diagnostics = JSON.stringify(
 );
 if (invalidReport.exitCode !== 1)
   throw Error("Missing structured validation failure");
-const ok = cli("validate", "orders.md");
+const ok = cli("validate", example);
 const failed = Bun.spawnSync([
   process.execPath,
   "index.ts",
@@ -45,12 +46,12 @@ for (const [format, out] of [
   ["html", "orders.html"],
   ["github-markdown", "wiki.md"],
 ])
-  cli("render", "orders.md", "--format", format, "-o", dir + out);
-cli("render", "orders.md", "--format", "svg", "--all", "-o", dir + "all");
+  cli("render", example, "--format", format, "-o", dir + out);
+cli("render", example, "--format", "svg", "--all", "-o", dir + "all");
 for (const slug of ["overview", ...cases.map((c) => c.slug)])
   cli(
     "render",
-    "orders.md",
+    example,
     "--format",
     "svg",
     "--usecase",

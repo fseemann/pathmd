@@ -9,7 +9,7 @@ function cli(...args: string[]) {
     process.execPath,
     "index.ts",
     "render",
-    "orders.md",
+    "demo/orders.md",
     ...args,
   ]);
 }

@@ -1,4 +1,4 @@
-import { launch } from "./browser";
+import { launch } from "../src/adapters/browser";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 const url = process.argv[2] || pathToFileURL("public/index.html").href;

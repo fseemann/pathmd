@@ -1,16 +1,16 @@
 # Paths
 
-Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `orders.md` for one document and `demo/` for the Parcel handbook.
+Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `demo/orders.md` for one document and `demo/wiki/` for the Parcel handbook.
 
 ## Authoring loop
 
 After setup, try these commands from the checkout:
 
 ```sh
-./index.ts serve demo --port 3000
-./index.ts validate demo --strict --format json
-./index.ts inspect demo --node Payments
-./index.ts inspect demo --format json > architecture.json
+./index.ts serve demo/wiki --port 3000
+./index.ts validate demo/wiki --strict --format json
+./index.ts inspect demo/wiki --node Payments
+./index.ts inspect demo/wiki --format json > architecture.json
 ```
 
 Open the printed loopback address, select a step and edit a Markdown file. Preview watches the directory, reuses unchanged Markdown and Mermaid geometry, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
@@ -30,33 +30,41 @@ Open the printed loopback address, select a step and edit a Markdown file. Previ
 
 ## Code structure
 
-`runtime.ts` wires the CLI to the implementations in `adapters/`. To test a different backend, pass a `Services` object to `buildWiki` instead of changing the CLI. `ports.test.ts` shows an in-memory build.
+- `index.ts` — executable CLI entry point.
+- `src/` — compiler, viewer and library adapters.
+- `tests/` — automated tests and browser harness.
+- `scripts/` — playground build and end-to-end verification commands.
+- `demo/orders.md` — standalone example and playground input.
+- `demo/wiki/` — Parcel handbook; build this directory, not the parent.
+- `docs/adr/` — architecture decisions.
+
+`src/runtime.ts` wires the CLI to the implementations in `src/adapters/`. To test a different backend, pass a `Services` object to `buildWiki` instead of changing the CLI. `tests/ports.test.ts` shows an in-memory build.
 
 | Contract | Responsibility | Default implementation |
 | --- | --- | --- |
-| `DocumentStore`, `SiteWriter` | Read sources, protect inputs, stage and publish a complete site | `adapters/files.ts` |
-| `Markdown`, `ParsedDocument` | Extract headings, numbered items, links and diagram slots; render with optional rewrites | `adapters/markdown.ts` |
-| `DiagramRenderer` | Resolve named edges, render SVG and capture snapshots | `adapters/mermaid.ts` using Playwright |
-| `ViewerAssets`, `WikiNavigation` | Supply bundled controls, styles and wiki search | `adapters/viewer.ts`, `adapters/navigation.ts` |
-| `Viewer`, `ViewerHost` | Display selection state and bind browser interactions | `adapters/react.tsx`, `adapters/dom.ts` |
+| `DocumentStore`, `SiteWriter` | Read sources, protect inputs, stage and publish a complete site | `src/adapters/files.ts` |
+| `Markdown`, `ParsedDocument` | Extract headings, numbered items, links and diagram slots; render with optional rewrites | `src/adapters/markdown.ts` |
+| `DiagramRenderer` | Resolve named edges, render SVG and capture snapshots | `src/adapters/mermaid.ts` using Playwright |
+| `ViewerAssets`, `WikiNavigation` | Supply bundled controls, styles and wiki search | `src/adapters/viewer.ts`, `src/adapters/navigation.ts` |
+| `Viewer`, `ViewerHost` | Display selection state and bind browser interactions | `src/adapters/react.tsx`, `src/adapters/dom.ts` |
 
-`model.ts` validates scenarios against one diagram at a time. `viewer.ts` computes selections without React or a browser. Keep parser tokens, browser handles and filesystem operations inside adapters. The CLI still renders diagrams at build time; this refactor does not implement the pending rendering ADR.
+`src/model.ts` validates scenarios against one diagram at a time. `src/viewer.ts` computes selections without React or a browser. Keep parser tokens, browser handles and filesystem operations inside adapters. The CLI still renders diagrams at build time; this refactor does not implement the pending rendering ADR.
 
 ## Build a directory
 
 After setup, run from the project root:
 
 ```sh
-./index.ts validate demo
-./index.ts build demo --out public/wiki
-./index.ts build demo --format github-markdown --out dist/github
-./index.ts build demo --format widgets --out dist/widgets
-bun verify-demo.ts
+./index.ts validate demo/wiki
+./index.ts build demo/wiki --out public/wiki
+./index.ts build demo/wiki --format github-markdown --out dist/github
+./index.ts build demo/wiki --format widgets --out dist/widgets
+bun scripts/verify-demo.ts
 ```
 
 Open `public/wiki/index.html` or serve the entire output tree. HTML builds rewrite relative Markdown links, group pages by folder and include a client-side search over all pages. The start page is `index.md`, `Home.md`, `README.md` or the first page found, in that order. GitHub Markdown builds keep source paths and create adjacent SVG asset folders. Widget builds emit HTML for diagrams only. Use separate, dedicated output folders outside the input: a successful rebuild replaces **all** contents of a Paths-managed output folder, including manual edits. Failed builds leave the previous version intact.
 
-A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Steps under `##` headings following a diagram belong to it until the next diagram. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. See `demo/flows/checkout.md`. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
+A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Steps under `##` headings following a diagram belong to it until the next diagram. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. See `demo/wiki/flows/checkout.md`. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
 
 ## Setup
 
@@ -73,14 +81,14 @@ paths() { bun index.ts "$@"; }
 Run these examples from the project directory (or use `./index.ts` instead of `paths`):
 
 ```sh
-paths validate orders.md
-paths render orders.md -o orders.html
-paths render orders.md --format widget -o widget.html
-paths render orders.md --format widget --usecase cancel-order -o cancel.html
-paths render orders.md --format svg -o overview.svg
-paths render orders.md --format svg --usecase place-order -o checkout.svg
-paths render orders.md --format svg --all -o diagrams/
-paths render orders.md --format github-markdown -o wiki.md
+paths validate demo/orders.md
+paths render demo/orders.md -o orders.html
+paths render demo/orders.md --format widget -o widget.html
+paths render demo/orders.md --format widget --usecase cancel-order -o cancel.html
+paths render demo/orders.md --format svg -o overview.svg
+paths render demo/orders.md --format svg --usecase place-order -o checkout.svg
+paths render demo/orders.md --format svg --all -o diagrams/
+paths render demo/orders.md --format github-markdown -o wiki.md
 ```
 
 `validate` loads the Mermaid parser in headless Chromium without rendering or writing diagrams. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
@@ -96,4 +104,4 @@ Use trusted local docs only. Write one Mermaid flowchart with unique, simple alp
 - SVG defaults to the unhighlighted overview. `--all` creates `overview.svg` plus an SVG per scenario. Copy `wiki.md` **and** `wiki-assets/` together into a wiki repository. Its collapsible sections use relative image references and no scripts. Keep generated files separate from inputs. Existing output files are replaced.
 - `bun run build` generates `public/index.html` and `public/playground/`. Serve the latter directory as a static site or open its index locally. The playground compares prebuilt CLI outputs, including captured validation results; it doesn't run arbitrary commands. The GitHub view is a local Markdown preview, not a live GitHub session.
 
-`bun run verify` type-checks, rebuilds, runs CLI integration and Chromium tests, and smoke-tests the original viewer. Run `PLAYGROUND=https://your-host/path/ bun test playground.test.ts` to verify a deployment. `browser.ts` detects the homeserver's optional rootless browser libraries.
+`bun run verify` type-checks, rebuilds, runs CLI integration and Chromium tests, and smoke-tests the original viewer. Run `PLAYGROUND=https://your-host/path/ bun test tests/playground.test.ts` to verify a deployment. `src/adapters/browser.ts` detects the homeserver's optional rootless browser libraries.

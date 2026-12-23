@@ -43,7 +43,7 @@ export const mermaid: DiagramRenderer = {
       const page = await browser.newPage();
       await page.route("**/*", (r) => r.abort());
       await page.addScriptTag({
-        path: import.meta.dir + "/../node_modules/mermaid/dist/mermaid.min.js",
+        path: import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js",
       });
       const result = await page.evaluate(
         async ({ code, validate }) => {

@@ -1,13 +1,13 @@
-import { startViewer, type Selection } from "./viewer";
+import { startViewer, type Selection } from "../src/viewer";
 import { mkdtempSync, symlinkSync, unlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runtime } from "./runtime";
+import { runtime } from "../src/runtime";
 import { test, expect } from "bun:test";
-import { compile } from "./model";
-import { buildWiki } from "./wiki";
-import { markdown } from "./adapters/markdown";
-import type { DiagramRenderer, DocumentStore, SiteWriter } from "./ports";
+import { compile } from "../src/model";
+import { buildWiki } from "../src/wiki";
+import { markdown } from "../src/adapters/markdown";
+import type { DiagramRenderer, DocumentStore, SiteWriter } from "../src/ports";
 
 const source =
   "```mermaid\nflowchart LR\n A go@--> B\n```\n\n## Start\n\n1. `go` Run.";
@@ -113,7 +113,7 @@ test("build and validate a wiki entirely through in-memory ports", async () => {
 
 test("step selection and reset are independent of React and the DOM", () => {
   const states: Selection[] = [];
-  const model: import("./model").ViewerModel = {
+  const model: import("../src/model").ViewerModel = {
     cases: [
       {
         title: "Start",
@@ -155,15 +155,13 @@ test("rendering with rewritten links and anchors does not change the source docu
   expect(doc.html()).toBe(plain);
 });
 test("application and templates have no direct library, DOM or file access", async () => {
-  for (const name of new Bun.Glob("*.{ts,tsx,html,js}").scanSync(
-    import.meta.dir,
-  )) {
-    if (
-      name.endsWith(".test.ts") ||
-      ["test.ts", "verify-demo.ts"].includes(name)
-    )
-      continue;
-    const text = await Bun.file(import.meta.dir + "/" + name).text();
+  const project = join(import.meta.dir, "..");
+  const files = [
+    ...new Bun.Glob("src/**/*.{ts,tsx,html,js}").scanSync(project),
+  ].filter((name) => !name.startsWith("src/adapters/"));
+  expect(files).toContain("src/model.ts");
+  for (const name of [...files, "index.ts", "scripts/playground.ts"]) {
+    const text = await Bun.file(join(project, name)).text();
     const forbidden =
       /\b(?:document|window|navigator)\s*\.|new (?:Image|Option)\(|\.(?:innerHTML|onclick|querySelector|replaceChildren)\b|\bBun\.(?:file|write|build)\(|from ['"](?:node:fs|markdown-it|playwright|react|mermaid)/;
     expect(text.match(forbidden)?.[0], name).toBeUndefined();

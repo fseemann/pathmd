@@ -1,5 +1,5 @@
 import type { ViewerAssets } from "../ports";
-import css from "../style.css" with { type: "text" };
+import css from "./style.css" with { type: "text" };
 async function bundleViewer() {
   const bundle = await Bun.build({
     entrypoints: [import.meta.dir + "/react.tsx"],

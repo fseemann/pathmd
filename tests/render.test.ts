@@ -20,7 +20,7 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
   const paragraph = "Private wiki introduction";
   await Bun.write(
     input,
-    paragraph + "\n\n" + (await Bun.file("orders.md").text()),
+    paragraph + "\n\n" + (await Bun.file("demo/orders.md").text()),
   );
   render(
     input,
