@@ -3,24 +3,41 @@ import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 const {
   source,
+  usecase,
   cases,
   edges,
 }: {
   source: string;
-  cases: { title: string; steps: { id: string; text: string }[] }[];
+  usecase?: string;
+  cases: {
+    slug: string;
+    title: string;
+    steps: { id: string; text: string }[];
+  }[];
   edges: Record<string, string[]>;
 } = JSON.parse(document.getElementById("model")!.textContent!);
 const map = document.querySelector<SVGSVGElement>("svg")!;
-document.getElementById("download")!.onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([source], { type: "text/markdown" }));
-  a.download = "architecture.md";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+const download = document.getElementById("download");
+if (download)
+  download.onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([source], { type: "text/markdown" }));
+    a.download = "architecture.md";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 function App() {
-  const [index, select] = useState(0),
-    [step, set] = useState(-1);
+  const query = new URLSearchParams(location.search);
+  const initial = cases.findIndex(
+    (c) => c.slug === (query.get("usecase") ?? usecase ?? cases[0].slug),
+  );
+  const n = Number(query.get("step"));
+  const [index, select] = useState(initial),
+    [step, set] = useState(
+      Number.isInteger(n) && n > 0 && n <= cases[initial]?.steps.length
+        ? n - 1
+        : -1,
+    );
   const scenario = cases[index];
   function choose(i: number, n = -1) {
     select(i);
