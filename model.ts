@@ -85,6 +85,8 @@ export async function readModel(
         m.initialize({
           startOnLoad: false,
           securityLevel: "strict",
+          // Static exports strip foreignObject; use native SVG text in every view.
+          htmlLabels: false,
           theme: "base",
           themeVariables: {
             fontFamily: "Arial, sans-serif",
@@ -95,7 +97,6 @@ export async function readModel(
             lineColor: "#79939f",
           },
           flowchart: {
-            htmlLabels: false,
             rankSpacing: 74,
             nodeSpacing: 34,
             padding: 14,

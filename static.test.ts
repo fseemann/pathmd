@@ -42,6 +42,46 @@ test("static export produces XML with the same geometry and distinct highlighted
         0,
       );
       expect(await p.locator("path.flowchart-link").count()).toBe(9);
+      const labels = await p.locator("g.node").evaluateAll((nodes) =>
+        nodes
+          .map((node) => {
+            const shape = node
+              .querySelector(".label-container, rect, path")!
+              .getBoundingClientRect();
+            return [...node.querySelectorAll("text")]
+              .filter((text) => {
+                const box = text.getBoundingClientRect();
+                const x = box.x + box.width / 2,
+                  y = box.y + box.height / 2;
+                return (
+                  text.checkVisibility({
+                    opacityProperty: true,
+                    visibilityProperty: true,
+                  }) &&
+                  getComputedStyle(text).fill !== "none" &&
+                  box.width > 0 &&
+                  box.height > 0 &&
+                  x >= shape.left &&
+                  x <= shape.right &&
+                  y >= shape.top &&
+                  y <= shape.bottom
+                );
+              })
+              .map((text) => text.textContent?.trim())
+              .join(" ");
+          })
+          .sort(),
+      );
+      expect(labels, `${name}: visible labels inside their nodes`).toEqual([
+        "Carrier API",
+        "Inventory",
+        "Order API",
+        "Order store",
+        "Orders",
+        "Payments",
+        "Shipping",
+        "Storefront",
+      ]);
       const v = await p.locator("svg").first().getAttribute("viewBox");
       box ||= v!;
       expect(v).toBe(box);
