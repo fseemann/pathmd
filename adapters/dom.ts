@@ -33,11 +33,21 @@ export const dom: ViewerHost = {
     return {
       tabs: document.getElementById("tabs")!,
       sidebar: document.querySelector("aside")!,
-      slug: settings.get("usecase") ?? undefined,
-      step: Number(settings.get("step")),
+      slug:
+        document.documentElement.dataset.previewCase ??
+        settings.get("usecase") ??
+        undefined,
+      step: Number(
+        document.documentElement.dataset.previewStep ?? settings.get("step"),
+      ),
     };
   },
-  highlight({ scenario, ids, nodes }) {
+  highlight({ scenario, ids, nodes, step }) {
+    const data = document.documentElement.dataset;
+    if (data.pathsPreview !== undefined) {
+      data.previewCase = scenario?.slug ?? "";
+      data.previewStep = String(step + 1);
+    }
     const map = document.querySelector<SVGSVGElement>("svg")!;
     for (const el of map.querySelectorAll<SVGElement>(
       ".node,path.flowchart-link",

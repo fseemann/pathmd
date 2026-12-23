@@ -30,6 +30,10 @@ function inventory(root: string, base = ""): string[] {
     .sort();
 }
 export const documents: DocumentStore = {
+  revision(path) {
+    const stat = statSync(path, { bigint: true });
+    return `${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
+  },
   canonicalRoot: (path) => realpathSync(path),
   isDirectory: (path) =>
     statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false,

@@ -1,3 +1,4 @@
+import { SourceError, type Graph } from "../model";
 import type { Page } from "playwright";
 import { launch } from "./browser";
 import type { DiagramRenderer } from "../ports";
@@ -6,7 +7,10 @@ interface MermaidApi {
   initialize(options: object): void;
   mermaidAPI: {
     getDiagramFromText(code: string): Promise<{
-      db: { getEdges(): Array<{ id: string; start: string; end: string }> };
+      db: {
+        getVertices(): Map<string, unknown>;
+        getEdges(): Array<{ id: string; start: string; end: string }>;
+      };
     }>;
   };
   render(id: string, code: string): Promise<{ svg: string }>;
@@ -14,10 +18,21 @@ interface MermaidApi {
 export const mermaid: DiagramRenderer = {
   async render({ code, mode, cases }) {
     const ids = new Set<string>();
-    for (const line of code.split("\n")) {
+    const locations: Graph["locations"] = Object.create(null);
+    for (const [index, line] of code.split("\n").entries()) {
       if (line.trimStart().startsWith("%%")) continue;
-      for (const [, id] of line.matchAll(/\b([\w-]+)@(?=[-.=~])/g)) {
-        if (ids.has(id)) throw Error(`duplicate edge: ${id}`);
+      for (const match of line.matchAll(/\b([\w-]+)@(?=[-.=~])/g)) {
+        const id = match[1];
+        const column = match.index + 1;
+        if (ids.has(id))
+          throw new SourceError(
+            "P002",
+            `duplicate edge: ${id}`,
+            index + 1,
+            column,
+            true,
+          );
+        locations[id] = { line: index + 1, column };
         ids.add(id);
       }
     }
@@ -56,9 +71,15 @@ export const mermaid: DiagramRenderer = {
           });
 
           const graph = await m.mermaidAPI.getDiagramFromText(code);
+          const nodes = [...graph.db.getVertices().keys()];
+          const connections = graph.db
+            .getEdges()
+            .map((e): [string, string] => [e.start, e.end]);
           if (validate)
             return {
               svg: "",
+              nodes,
+              connections,
               edges: Object.fromEntries(
                 graph.db.getEdges().map((e) => [e.id, [e.start, e.end]]),
               ) as Edges,
@@ -78,7 +99,12 @@ export const mermaid: DiagramRenderer = {
             n.dataset.node = n.id
               .replace(/^map-flowchart-/, "")
               .replace(/-\d+$/, "");
-          return { svg: document.querySelector("svg")!.outerHTML, edges };
+          return {
+            nodes,
+            connections,
+            svg: document.querySelector("svg")!.outerHTML,
+            edges,
+          };
         },
         { code, validate },
       );
@@ -89,6 +115,11 @@ export const mermaid: DiagramRenderer = {
       );
       return {
         svg: result.svg,
+        graph: {
+          nodes: result.nodes,
+          connections: result.connections,
+          locations,
+        },
         edges,
         images,
         edgeCount: Object.keys(result.edges).length,

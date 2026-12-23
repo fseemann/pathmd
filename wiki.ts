@@ -1,6 +1,14 @@
 import { basename, dirname, join, relative } from "node:path";
 import type { Services, SiteWriter, ParsedDocument } from "./ports";
-import { compile } from "./model";
+import { readDiagram, type Graph } from "./model";
+import {
+  addDiagram,
+  diagramError,
+  InvalidWiki,
+  lint,
+  type Architecture,
+} from "./architecture";
+import { diagnostic, type Diagnostic } from "./diagnostics";
 import { renderHtml } from "./html";
 import { wiki } from "./static";
 import { layout } from "./layout";
@@ -11,6 +19,8 @@ interface WikiRequest {
   output: string;
   format: "html" | "widgets" | "github-markdown";
   check: boolean;
+  single?: boolean;
+  allowMultiple?: boolean;
 }
 interface WikiPage {
   doc: ParsedDocument;
@@ -18,14 +28,23 @@ interface WikiPage {
   pageTitle: string;
 }
 export async function buildWiki(
-  { root, output, format, check }: WikiRequest,
+  { root, output, format, check, single = false, allowMultiple }: WikiRequest,
   { documents, markdown, diagrams, viewer, navigation }: Services,
 ) {
-  root = documents.canonicalRoot(root);
-  const paths = new Set(documents.list(root));
+  if (single && !check) throw Error("Single-file analysis does not publish");
+  const input = root;
+  root = single ? dirname(input) : documents.canonicalRoot(input);
+  const paths = new Set(single ? [basename(input)] : documents.list(root));
+  const architecture: Architecture = {
+    documents: [],
+    diagrams: [],
+    dependencies: [],
+  };
+  const diagnostics: Diagnostic[] = [];
+  const locations = new Map<string, Graph["locations"]>();
   const pages = new Map<string, WikiPage>();
   for (const path of paths)
-    if (/\.md$/i.test(path)) {
+    if (single || /\.md$/i.test(path)) {
       const doc = markdown.parse(await documents.read(join(root, path)));
       pages.set(path, {
         doc,
@@ -48,6 +67,11 @@ export async function buildWiki(
       text: source.replace(/\s+/g, " ").toLowerCase(),
     }),
   );
+  architecture.documents = [...pages.values()].map(({ path, pageTitle }) => ({
+    path,
+    title: pageTitle,
+    output: htmlPath(path),
+  }));
   const referencedAssets = new Set<string>();
   let count = 0;
   async function generate(site?: SiteWriter) {
@@ -56,45 +80,75 @@ export async function buildWiki(
         const { source } = doc;
         const lines = source.split(/\r?\n/);
         const blocks = doc.diagrams.map((diagram) => ({
-          at: diagram.start,
+          at: single && doc.diagrams.length === 1 ? 0 : diagram.start,
+          sourcePath: path,
+          line: diagram.start + 1,
           diagram,
           slot: diagram.slot,
           shared: false,
         }));
+        if (single && (!blocks.length || (!allowMultiple && blocks.length > 1)))
+          diagnostics.push(
+            diagnostic("P005", path, "Provide exactly one Mermaid flowchart"),
+          );
         const links = new Map<number, string>();
         for (const [index, link] of doc.links.entries()) {
+          if (single) continue;
           const { href } = link;
-          if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(href)) continue;
-          const raw = href.split(/[?#]/)[0];
-          const target = raw
-            ? join(dirname(path), decodeURIComponent(raw))
-            : path;
-          const other = pages.get(target)?.doc;
-          if (!paths.has(target)) throw Error("Broken link: " + href);
-          if (!other) referencedAssets.add(target);
-          const hash = href.split("#")[1];
-          if (
-            hash &&
-            other &&
-            !other.headings.some((h) => h.anchor === decodeURIComponent(hash))
-          )
-            throw Error("Missing heading: " + href);
-          if (link.architecture) {
-            if (other?.diagrams.length !== 1)
-              throw Error("Architecture link requires one diagram: " + href);
-            blocks.push({
-              at: link.after,
-              diagram: other.diagrams[0],
-              slot: link.slot,
-              shared: true,
+          try {
+            if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(href)) continue;
+            const raw = href.split(/[?#]/)[0];
+            const target = raw
+              ? join(dirname(path), decodeURIComponent(raw))
+              : path;
+            const other = pages.get(target)?.doc;
+            if (!paths.has(target)) throw Error("Broken link: " + href);
+            if (!other) referencedAssets.add(target);
+            const hash = href.split("#")[1];
+            if (
+              hash &&
+              other &&
+              !other.headings.some((h) => h.anchor === decodeURIComponent(hash))
+            )
+              throw Error("Missing heading: " + href);
+            architecture.dependencies.push({
+              from: path,
+              to: target,
+              kind: link.architecture
+                ? "architecture"
+                : other
+                  ? "page"
+                  : "asset",
             });
-          }
-          if (raw) {
-            const destination = other ? htmlPath(target) : target;
-            links.set(
-              index,
-              url(relative(dirname(htmlPath(path)), destination)) +
-                href.slice(raw.length),
+            if (link.architecture) {
+              if (other?.diagrams.length !== 1)
+                throw Error("Architecture link requires one diagram: " + href);
+              blocks.push({
+                at: link.after,
+                sourcePath: target,
+                line: link.line,
+                diagram: other.diagrams[0],
+                slot: link.slot,
+                shared: true,
+              });
+            }
+            if (raw) {
+              const destination = other ? htmlPath(target) : target;
+              links.set(
+                index,
+                url(relative(dirname(htmlPath(path)), destination)) +
+                  href.slice(raw.length),
+              );
+            }
+          } catch (e) {
+            diagnostics.push(
+              diagnostic(
+                "P007",
+                path,
+                (e as Error).message,
+                link.line,
+                link.column,
+              ),
             );
           }
         }
@@ -113,16 +167,36 @@ export async function buildWiki(
             ? "```mermaid\n" + block.diagram.code + "```\n\n" + body
             : body;
           const parsed = markdown.parse(fragment);
-          const model = await compile(
-            parsed,
-            diagrams,
-            !site
-              ? "validate"
-              : format === "github-markdown"
-                ? "snapshots"
-                : "interactive",
-            "fragment",
-          );
+          const fenceLine = block.diagram.start + 1;
+          const origin = {
+            path,
+            line: block.line,
+            sourcePath: block.sourcePath,
+            fenceLine,
+            definition: `${block.sourcePath}#L${fenceLine}`,
+            offset:
+              block.at -
+              (block.shared ? block.diagram.code.split("\n").length + 2 : 0),
+          };
+          let model;
+          try {
+            model = await readDiagram(
+              parsed,
+              diagrams,
+              !site
+                ? "validate"
+                : format === "github-markdown"
+                  ? "snapshots"
+                  : "interactive",
+              single && blocks.length === 1 ? "standalone" : "fragment",
+            );
+          } catch (error) {
+            diagnostics.push(diagramError(error, origin));
+            continue;
+          }
+          addDiagram(architecture, diagnostics, origin, parsed, model);
+          if (model.graph)
+            locations.set(origin.definition, model.graph.locations);
           count++;
           if (!site) continue;
           const stem = path.replace(/\.md$/i, "") + (i ? `-${i + 1}` : "");
@@ -159,6 +233,26 @@ export async function buildWiki(
         throw Error(`${path}: ${(err as Error).message}`);
       }
     }
+    lint(architecture, locations, diagnostics);
+    const seen = new Set<string>();
+    const unique = diagnostics.filter((d) => {
+      const key = JSON.stringify(d);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    diagnostics.splice(
+      0,
+      diagnostics.length,
+      ...unique.sort(
+        (a, b) =>
+          a.path.localeCompare(b.path) ||
+          a.line - b.line ||
+          a.column - b.column,
+      ),
+    );
+    if (site && diagnostics.some((d) => d.severity === "error"))
+      throw new InvalidWiki(diagnostics);
     if (site) {
       if (format !== "widgets")
         for (const path of paths)
@@ -173,5 +267,5 @@ export async function buildWiki(
   }
   if (check) await generate();
   else await documents.publish(root, output, generate);
-  return { pages: pages.size, count };
+  return { pages: pages.size, count, architecture, diagnostics };
 }

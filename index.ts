@@ -1,21 +1,25 @@
 #!/usr/bin/env bun
+import { inspect } from "./inspect";
 import { compile } from "./model";
 import { options, usage } from "./options";
 import { staticFiles } from "./static";
-import { runtime } from "./runtime";
+import { runtime, preview } from "./runtime";
+import { serve } from "./serve";
 import { build } from "./build";
 import { renderHtml } from "./html";
 async function main() {
   const args = Bun.argv.slice(2);
   if (args.includes("--help")) return console.log(usage);
-  if (
-    args[0] === "build" ||
-    (args[0] === "validate" &&
-      args[1] &&
-      runtime.documents.isDirectory(args[1]))
-  )
-    return build(args);
-  const { file, out, validate, format, usecase, all } = options(args);
+  if (args[0] === "serve") return serve(args.slice(1), runtime, preview);
+  if (args[0] === "build") return build(args);
+  if (args[0] === "validate" || args[0] === "inspect") {
+    const { stdout, stderr, exitCode } = await inspect(args, runtime);
+    if (stdout) console.log(stdout);
+    if (stderr) console.error(stderr);
+    process.exitCode = exitCode;
+    return;
+  }
+  const { file, out, format, usecase, all } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
@@ -23,13 +27,9 @@ async function main() {
   const model = await compile(
     doc,
     diagrams,
-    validate ? "validate" : capture ? "snapshots" : "interactive",
+    capture ? "snapshots" : "interactive",
   );
   const { cases, edgeCount } = model;
-  if (validate) {
-    console.log(`Valid: ${cases.length} use cases, ${edgeCount} edges`);
-    return;
-  }
   if (
     usecase !== undefined &&
     usecase !== "overview" &&

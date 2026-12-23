@@ -1,13 +1,14 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 export const usage = `paths build DIRECTORY [--format html|github-markdown|widgets] [--out DIRECTORY]
-paths validate INPUT.md|DIRECTORY
+paths validate INPUT.md|DIRECTORY [--strict] [--format text|json] [--ignore P101,P102,P103,P201]
+paths inspect INPUT.md|DIRECTORY [--node ID] [--format text|json]
+paths serve DIRECTORY [--port 3000]
 paths render INPUT.md [--format html|widget|svg] [--usecase SLUG] [-o FILE]
 paths render INPUT.md --format svg --all [-o DIRECTORY]
 paths render INPUT.md --format github-markdown [-o FILE]`;
 export function options(args: string[]) {
-  const validate = args[0] === "validate";
-  if (validate || args[0] === "render") args.shift();
+  if (args[0] === "render") args.shift();
   const {
     values,
     positionals: [file, dest, ...rest],
@@ -21,13 +22,7 @@ export function options(args: string[]) {
       output: { type: "string", short: "o" },
     },
   });
-  if (
-    !file ||
-    rest.length ||
-    (validate && (dest || Object.keys(values).length)) ||
-    (dest && values.output)
-  )
-    throw Error(usage);
+  if (!file || rest.length || (dest && values.output)) throw Error(usage);
   const format = values.format ?? "html";
   const all = values.all ?? false;
   if (
@@ -48,7 +43,7 @@ export function options(args: string[]) {
           : format === "widget"
             ? "widget.html"
             : "index.html");
-  if (!validate && resolve(file) === resolve(out))
+  if (resolve(file) === resolve(out))
     throw Error("Refusing to overwrite input");
-  return { file, out, format, validate, usecase: values.usecase, all };
+  return { file, out, format, usecase: values.usecase, all };
 }

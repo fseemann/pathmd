@@ -196,7 +196,7 @@
     </details>
   </main>
   <script>
-    const { cases, ok, error, wiki, source } = PATHS_MODEL_PLACEHOLDER;
+    const { cases, ok, error, wiki, source,inspection,diagnostics } = PATHS_MODEL_PLACEHOLDER;
     const $ = (selector, parent = document) => parent.querySelector(selector);
     const create = tag => document.createElement(tag);
     const all = selector => document.querySelectorAll(selector);
@@ -211,6 +211,8 @@
       all: "All SVGs",
       wiki: "GitHub Markdown",
       validate: "Validate",
+      inspect: "Inspect",
+      diagnostics: "Diagnostics",
     };
     let mode = "widget",
       slug = cases[0].slug,
@@ -339,6 +341,11 @@
           grid.append(a);
         }
         output.append(grid);
+      } else if (mode === "inspect" || mode === "diagnostics") {
+        const pre = create("pre");
+        pre.textContent = mode === "inspect" ? inspection : diagnostics;
+        cmd = mode === "inspect" ? "paths inspect orders.md --format json" : "paths validate invalid.md --strict --format json";
+        output.append(pre);
       } else if (mode === "wiki") {
         url = "wiki.html";
         cmd += "github-markdown -o wiki.md";

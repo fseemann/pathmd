@@ -13,6 +13,23 @@ const source = await documents.read("orders.md");
 const { cases } = await compile(markdown.parse(source), diagrams, "validate");
 await write(dir + "orders.md", source);
 await write(dir + "invalid.md", source.replace("`refund`", "`unknownRefund`"));
+const inspection = cli("inspect", "orders.md", "--format", "json");
+const invalidReport = Bun.spawnSync([
+  process.execPath,
+  "index.ts",
+  "validate",
+  dir + "invalid.md",
+  "--strict",
+  "--format",
+  "json",
+]);
+const diagnostics = JSON.stringify(
+  JSON.parse(invalidReport.stdout.toString()),
+  null,
+  2,
+);
+if (invalidReport.exitCode !== 1)
+  throw Error("Missing structured validation failure");
 const ok = cli("validate", "orders.md");
 const failed = Bun.spawnSync([
   process.execPath,
@@ -49,6 +66,6 @@ await write(
 );
 await write(
   dir + "index.html",
-  playground.page({ cases, ok, error, wiki, source }),
+  playground.page({ cases, ok, error, wiki, source, inspection, diagnostics }),
 );
 console.log(`Built ${dir}index.html`);

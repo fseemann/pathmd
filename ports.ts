@@ -29,7 +29,23 @@ export interface SiteWriter {
   write(path: string, body: string): Promise<void>;
   copy(path: string): Promise<void>;
 }
+export interface PreviewUpdate {
+  errors: string[];
+  changed: string[];
+}
+export interface PreviewServer {
+  url: string;
+  stop(): Promise<void>;
+}
+export interface PreviewTransport {
+  start(
+    root: string,
+    port: number,
+    generate: (output: string) => Promise<PreviewUpdate>,
+  ): Promise<PreviewServer>;
+}
 export interface DocumentStore {
+  revision?(path: string): string;
   canonicalRoot(path: string): string;
   isDirectory(path: string): boolean;
   read(path: string): Promise<string>;
@@ -46,6 +62,8 @@ export interface Playground {
   preview(markdown: string): string;
   page(model: {
     cases: UseCase[];
+    inspection: string;
+    diagnostics: string;
     ok: string;
     error: string;
     wiki: string;

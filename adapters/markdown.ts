@@ -6,6 +6,7 @@ import type { Heading, DiagramBlock, NumberedItem, Reference } from "../model";
 export const markdown: Markdown = {
   parse(source): ParsedDocument {
     const md = new MarkdownIt({ html: false });
+    const lines = source.split(/\r?\n/);
     const tokens = md.parse(source, {});
     const headings: Heading[] = [],
       diagrams: DiagramBlock[] = [],
@@ -68,8 +69,18 @@ export const markdown: Markdown = {
               : null;
         if (!attr) continue;
         targets.push({ token: child, attr });
+        const href = String(child.attrGet(attr));
+        const start = t.map?.[0] ?? 0;
+        let line = start;
+        for (let j = start; j < (t.map?.[1] ?? start + 1); j++)
+          if (lines[j]?.includes(href)) {
+            line = j;
+            break;
+          }
         links.push({
-          href: String(child.attrGet(attr)),
+          line: line + 1,
+          column: Math.max(1, (lines[line] ?? "").indexOf(href) + 1),
+          href,
           slot: i + 1,
           after: t.map?.[1] ?? 0,
           architecture:

@@ -2,6 +2,32 @@
 
 Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `orders.md` for one document and `demo/` for the Parcel handbook.
 
+## Authoring loop
+
+After setup, try these commands from the checkout:
+
+```sh
+./index.ts serve demo --port 3000
+./index.ts validate demo --strict --format json
+./index.ts inspect demo --node Payments
+./index.ts inspect demo --format json > architecture.json
+```
+
+Open the printed loopback address, select a step and edit a Markdown file. Preview watches the directory, reuses unchanged Markdown and Mermaid geometry, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
+
+`validate` and `inspect` accept a file or directory. Use directory mode for links, shared diagrams and ordinary prose pages. Single-file validation checks local diagrams and requires steps for a standalone diagram. Text diagnostics go to stderr. `--format json` writes a single object to stdout with `version: 1`, `valid`, `summary` and `diagnostics`. Each finding includes a code, severity, source path, one-based line and column, message and optional correction. Errors exit 1. `--strict` also fails on warnings. `--ignore P102,P103` suppresses selected warnings or info, never errors.
+
+| Code | Meaning |
+| --- | --- |
+| P001–P004 | Unknown edge, duplicate edge, invalid or duplicate use case, missing edge ID |
+| P005–P008 | Invalid document, diagram rendering error, broken reference, or input error |
+| P101 | Named edge unused across a definition and its explicit consumers |
+| P102 | Node unreachable by directed calls from any documented first call |
+| P103 | Consecutive interactions share no endpoint; asynchronous flows can legitimately do this |
+| P201 | Diagram has no documented use cases (info) |
+
+`inspect` adds `architecture.documents`, `architecture.diagrams` and `architecture.dependencies`. Each diagram occurrence has an `id` and `definition` (`path#Lline`); these are source locations, not persistent identifiers. Counts include diagram occurrences. Node queries match exact local IDs and return separate `matches` per occurrence, not a merged global component. Steps retain their source locations. No rendered SVG is included.
+
 ## Code structure
 
 `runtime.ts` wires the CLI to the implementations in `adapters/`. To test a different backend, pass a `Services` object to `buildWiki` instead of changing the CLI. `ports.test.ts` shows an in-memory build.

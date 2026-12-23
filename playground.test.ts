@@ -43,8 +43,33 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     await p.click("[data-mode=validate]");
     await p.click("#invalid");
     expect(await p.locator("main").innerText()).toContain("unknown edge");
+    await p.click("[data-mode=inspect]");
+    const model = JSON.parse(await p.locator("#output pre").innerText());
+    expect(model.summary.useCases).toBe(3);
+    await p.click("[data-mode=diagnostics]");
+    const report = JSON.parse(await p.locator("#output pre").innerText());
+    expect(report.valid).toBe(false);
+    expect(report.diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "P101", severity: "warning" }),
+        expect.objectContaining({
+          code: "P001",
+          severity: "error",
+          message: expect.stringContaining("unknownRefund"),
+        }),
+      ]),
+    );
     await p.setViewportSize({ width: 390, height: 844 });
-    for (const mode of ["widget", "html", "svg", "all", "wiki", "validate"]) {
+    for (const mode of [
+      "widget",
+      "html",
+      "svg",
+      "all",
+      "wiki",
+      "validate",
+      "inspect",
+      "diagnostics",
+    ]) {
       await p.click(`[data-mode=${mode}]`);
       expect(
         await p.evaluate(
