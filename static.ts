@@ -90,7 +90,7 @@ export async function exportStatic(
     console.log(name);
   }
 }
-function wiki({ source, tokens, cases, diagrams, md }: Model, folder: string) {
+export function wiki({ source, tokens, cases, diagrams, md }: Model, folder: string) {
   const lines = source.split(/\r?\n/);
   const [start, end] = diagrams[0].map!;
   const image = (slug: string) =>

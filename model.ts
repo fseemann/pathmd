@@ -5,9 +5,10 @@ export async function readModel(
   file: string,
   validate = false,
   capture = false,
+  fragment?: string,
 ) {
   let images: Record<string, string> = {};
-  const source = await Bun.file(file).text();
+  const source = fragment ?? (await Bun.file(file).text());
   const md = new MarkdownIt({ html: false });
   const tokens = md.parse(source, {});
   const diagrams = tokens.filter(
@@ -59,7 +60,7 @@ export async function readModel(
         .trim(),
     });
   }
-  if (!cases.length)
+  if (!cases.length && fragment === undefined)
     throw Error(
       "Expected ## heading and numbered steps starting with `edgeId`",
     );

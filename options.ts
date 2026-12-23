@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-export const usage = `paths validate INPUT.md
+export const usage = `paths build DIRECTORY [--format html|github-markdown|widgets] [--out DIRECTORY]
+paths validate INPUT.md|DIRECTORY
 paths render INPUT.md [--format html|widget|svg] [--usecase SLUG] [-o FILE]
 paths render INPUT.md --format svg --all [-o DIRECTORY]
 paths render INPUT.md --format github-markdown [-o FILE]`;

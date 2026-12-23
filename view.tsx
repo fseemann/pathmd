@@ -34,7 +34,7 @@ if (download)
 function App() {
   const query = new URLSearchParams(location.search);
   const initial = cases.findIndex(
-    (c) => c.slug === (query.get("usecase") ?? usecase ?? cases[0].slug),
+    (c) => c.slug === (query.get("usecase") ?? usecase ?? cases[0]?.slug),
   );
   const n = Number(query.get("step"));
   const [index, select] = useState(initial),
@@ -145,10 +145,12 @@ function App() {
         ) : (
           <>
             <strong>All interactions</strong>
-            <p>
-              Choose a use case to trace its path. Use the arrow keys to step
-              through individual calls.
-            </p>
+            {cases.length > 0 && (
+              <p>
+                Choose a use case to trace its path. Use the arrow keys to step
+                through individual calls.
+              </p>
+            )}
             {cases.map((c, i) => (
               <button key={i} className="row" onClick={() => choose(i)}>
                 {c.title} · {c.steps.length} steps →
