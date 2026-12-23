@@ -8,10 +8,11 @@ export function staticFiles(
   format: string,
   all: boolean,
   slug = "overview",
+  steps = false,
 ) {
   const images = model.images;
   const files = new Map<string, string>();
-  if (format === "svg" && !all) files.set(out, images[slug]);
+  if (format === "svg" && !all && !steps) files.set(out, images[slug]);
   else {
     const folder =
       format === "svg"
@@ -19,6 +20,15 @@ export function staticFiles(
         : join(dirname(out), basename(out, ".md") + "-assets");
     for (const [id, svg] of Object.entries(images))
       files.set(join(folder, id + ".svg"), svg);
+    if (steps)
+      files.set(
+        join(folder, "manifest.json"),
+        JSON.stringify(
+          { version: 1, files: Object.keys(images).map((id) => id + ".svg") },
+          null,
+          2,
+        ) + "\n",
+      );
     if (format === "github-markdown")
       files.set(out, wiki(doc, model, basename(folder)));
   }

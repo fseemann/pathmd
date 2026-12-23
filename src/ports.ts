@@ -4,6 +4,7 @@ import type {
   RenderedDiagram,
   RenderMode,
 } from "./model";
+import type { ExportOptions } from "./presentation";
 export interface MarkupOptions {
   embeds?: ReadonlyMap<number, string>;
   links?: ReadonlyMap<number, string>;
@@ -20,6 +21,7 @@ export interface DiagramRenderer {
     code: string;
     cases: UseCase[];
     mode: RenderMode;
+    presentation?: ExportOptions;
   }): Promise<RenderedDiagram>;
 }
 export interface ViewerAssets {

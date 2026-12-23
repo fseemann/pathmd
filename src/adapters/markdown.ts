@@ -31,7 +31,20 @@ export const markdown: Markdown = {
         const [start, end] = t.map!;
         const level = Number(t.tag.slice(1));
         if (level === 2) heading = headings.length;
-        headings.push({ start, end, title: text, level, anchor: id });
+        const intro =
+          tokens[i + 3]?.type === "paragraph_open" ? tokens[i + 4] : undefined;
+        const description = intro?.children
+          ?.map((c) => (c.type === "softbreak" ? " " : c.content))
+          .join("")
+          .trim();
+        headings.push({
+          start,
+          end,
+          title: text,
+          level,
+          anchor: id,
+          description,
+        });
       }
       if (t.type === "fence" && t.info.trim() === "mermaid") {
         const [start, end] = t.map!;

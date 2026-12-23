@@ -54,6 +54,7 @@ function mount(host: ViewerHost) {
                     key={i}
                     className="row"
                     data-edge={s.id}
+                    data-state={state.presentation.legend[i].state}
                     aria-pressed={i === step}
                     onClick={() => set(i === step ? -1 : i)}
                   >

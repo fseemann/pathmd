@@ -1,8 +1,10 @@
-import { SourceError, type Graph } from "../model";
+import { SourceError, type Graph, type Edges } from "../model";
 import type { Page } from "playwright";
 import { launch } from "./browser";
 import type { DiagramRenderer } from "../ports";
-import type { Edges, UseCase } from "../model";
+import { plans, type Presentation } from "../presentation";
+import { paint } from "./paint";
+import { frame } from "./frame";
 interface MermaidApi {
   initialize(options: object): void;
   mermaidAPI: {
@@ -16,7 +18,7 @@ interface MermaidApi {
   render(id: string, code: string): Promise<{ svg: string }>;
 }
 export const mermaid: DiagramRenderer = {
-  async render({ code, mode, cases }) {
+  async render({ code, mode, cases, presentation }) {
     const ids = new Set<string>();
     const locations: Graph["locations"] = Object.create(null);
     for (const [index, line] of code.split("\n").entries()) {
@@ -43,7 +45,8 @@ export const mermaid: DiagramRenderer = {
       const page = await browser.newPage();
       await page.route("**/*", (r) => r.abort());
       await page.addScriptTag({
-        path: import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js",
+        path:
+          import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js",
       });
       const result = await page.evaluate(
         async ({ code, validate }) => {
@@ -108,11 +111,16 @@ export const mermaid: DiagramRenderer = {
         },
         { code, validate },
       );
-      const images =
-        mode === "snapshots" ? await snapshots(page, result.edges, cases) : {};
       const edges = Object.fromEntries(
         Object.entries(result.edges).filter(([id]) => ids.has(id)),
       );
+      const images =
+        mode === "snapshots"
+          ? await snapshots(
+              page,
+              plans(edges, cases, presentation ?? { all: true }),
+            )
+          : {};
       return {
         svg: result.svg,
         graph: {
@@ -129,49 +137,31 @@ export const mermaid: DiagramRenderer = {
     }
   },
 };
-// Use the original Chromium DOM so all outputs have identical geometry.
-async function snapshots(page: Page, edges: Edges, cases: UseCase[]) {
-  return page.evaluate(
-    ({ cases, edges }) => {
-      const images: Record<string, string> = {};
-      for (const c of [{ slug: "overview", steps: [] }, ...cases]) {
-        const svg = document
-          .querySelector("svg")!
-          .cloneNode(true) as SVGSVGElement;
-        svg
-          .querySelectorAll("script,foreignObject")
-          .forEach((el) => el.remove());
-        svg.style.backgroundColor = "#fff";
-        svg.style.maxWidth = "none";
-        svg.setAttribute("width", String(svg.viewBox.baseVal.width));
-        svg.setAttribute("height", String(svg.viewBox.baseVal.height));
-        const ids = new Set(c.steps.map((s) => s.id));
-        const nodes = new Set([...ids].flatMap((id) => edges[id]));
-        for (const el of svg.querySelectorAll<SVGElement>(
-          "path.flowchart-link,.node",
-        )) {
-          if (!ids.size) continue;
-          if (
-            el.dataset.node
-              ? nodes.has(el.dataset.node)
-              : ids.has(el.dataset.id!)
-          ) {
-            const shape =
-              el.querySelector<SVGElement>(".label-container,rect") ?? el;
-            shape.style.setProperty("stroke", "#00816a", "important");
-            shape.style.setProperty(
-              "stroke-width",
-              el.dataset.node ? "2px" : "3px",
-              "important",
-            );
-            if (el.dataset.node)
-              shape.style.setProperty("fill", "#ddf7eb", "important");
-          } else el.style.opacity = "0.28";
-        }
-        images[c.slug] = new XMLSerializer().serializeToString(svg);
-      }
-      return images;
-    },
-    { cases, edges },
-  );
+
+// Install only trusted adapter code. Document strings cross the browser
+// boundary as data, never interpolated into script source.
+async function snapshots(page: Page, views: Record<string, Presentation>) {
+  await page.addScriptTag({
+    content: `globalThis.pathsPaint=(${paint});globalThis.pathsFrame=(${frame});`,
+  });
+  return page.evaluate((views) => {
+    const { pathsPaint, pathsFrame } = window as unknown as {
+      pathsPaint: typeof paint;
+      pathsFrame: typeof frame;
+    };
+    const original = document.querySelector("svg")!;
+    const images: Record<string, string> = Object.create(null);
+    for (const [name, view] of Object.entries(views)) {
+      const svg = original.cloneNode(true) as SVGSVGElement;
+      svg.querySelectorAll("script,foreignObject").forEach((el) => el.remove());
+      document.body.replaceChildren(svg);
+      svg.style.maxWidth = "none";
+      svg.setAttribute("width", String(svg.viewBox.baseVal.width));
+      svg.setAttribute("height", String(svg.viewBox.baseVal.height));
+      pathsPaint(svg, view);
+      pathsFrame(svg, view);
+      images[name] = new XMLSerializer().serializeToString(svg);
+    }
+    return images;
+  }, views);
 }

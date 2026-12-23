@@ -1,3 +1,4 @@
+import type { ExportOptions, PresentationOptions } from "./presentation";
 import type { DiagramRenderer } from "./ports";
 export interface Graph {
   nodes: string[];
@@ -9,6 +10,7 @@ export interface Step {
   text: string;
 }
 export interface UseCase {
+  description?: string;
   slug: string;
   title: string;
   steps: Step[];
@@ -30,6 +32,7 @@ export interface ViewerModel {
   edges: Edges;
   source?: string;
   usecase?: string;
+  presentation?: PresentationOptions;
 }
 export type RenderMode = "validate" | "interactive" | "snapshots";
 export interface Span {
@@ -41,6 +44,7 @@ export interface DiagramBlock extends Span {
   code: string;
 }
 export interface Heading extends Span {
+  description?: string;
   title: string;
   level: number;
   anchor: string;
@@ -109,7 +113,13 @@ function scenarios(doc: DocumentModel) {
           `invalid or duplicate use case: ${title}`,
           doc.headings[item.heading].start + 1,
         );
-      cases.push({ slug, title, steps: [] });
+      const { description } = doc.headings[item.heading];
+      cases.push({
+        slug,
+        title,
+        steps: [],
+        ...(description ? { description } : {}),
+      });
     }
     cases.at(-1)!.steps.push({ id: item.edge, text: item.text });
   }
@@ -120,6 +130,7 @@ export async function readDiagram(
   renderer: DiagramRenderer,
   mode: RenderMode,
   scope: "standalone" | "fragment" = "standalone",
+  presentation?: ExportOptions,
 ): Promise<DiagramModel> {
   const { diagrams } = doc;
   if (diagrams.length !== 1)
@@ -130,7 +141,28 @@ export async function readDiagram(
       "P005",
       "Expected ## heading and numbered steps starting with `edgeId`",
     );
-  const result = await renderer.render({ code: diagrams[0].code, cases, mode });
+  if (
+    presentation?.usecase !== undefined &&
+    presentation.usecase !== "overview"
+  ) {
+    const selected = cases.find((c) => c.slug === presentation.usecase);
+    if (!selected) throw Error(`Unknown use case: ${presentation.usecase}`);
+    if (presentation.step && presentation.step > selected.steps.length)
+      throw Error(
+        `Step out of range: ${presentation.step} (expected 1..${selected.steps.length})`,
+      );
+  }
+  const result = await renderer.render({
+    code: diagrams[0].code,
+    cases,
+    mode,
+    presentation: {
+      ...(presentation ?? { all: true }),
+      title:
+        doc.headings.find((h) => h.level === 1)?.title ??
+        "Architecture overview",
+    },
+  });
   return { cases, ...result };
 }
 export async function compile(
@@ -138,8 +170,9 @@ export async function compile(
   renderer: DiagramRenderer,
   mode: RenderMode,
   scope: "standalone" | "fragment" = "standalone",
+  presentation?: ExportOptions,
 ) {
-  const result = await readDiagram(doc, renderer, mode, scope);
+  const result = await readDiagram(doc, renderer, mode, scope, presentation);
   for (const c of result.cases)
     for (const step of c.steps)
       if (!Object.hasOwn(result.edges, step.id))

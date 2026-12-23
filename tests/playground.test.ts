@@ -30,11 +30,29 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
       .locator("path.active[data-id=refund]")
       .waitFor({ state: "attached" });
     expect(await frame.locator("path.active").count()).toBe(1);
+    await p.selectOption("#pathMode", "progress");
+    await p.selectOption("#numbers", "1");
+    await frame.locator("g[data-badge=refund]").waitFor();
+    expect(await frame.locator("path.completed").count()).toBe(3);
+    expect(await p.locator("#command").innerText()).toContain(
+      "--mode progress --step 4",
+    );
     await p.click("[data-mode=html]");
     await frame.locator("h1").waitFor();
     await p.click("[data-mode=svg]");
     await p.selectOption("#scenario", "track-shipment");
     await p.waitForSelector('img[src*="track-shipment.svg"]');
+    await p.selectOption("#preset", "documented");
+    await p.selectOption("#theme", "print");
+    await p.selectOption("#step", "2");
+    await p.waitForSelector(
+      'img[src*="print-documented/track-shipment/02-track.svg"]',
+    );
+    expect(
+      await p
+        .locator("#output img")
+        .evaluate((img) => (img as HTMLImageElement).decode().then(() => true)),
+    ).toBe(true);
     await p.click("[data-mode=all]");
     expect(await p.locator("img").count()).toBe(4);
     await p.click("[data-mode=wiki]");

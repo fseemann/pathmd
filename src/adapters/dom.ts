@@ -1,3 +1,6 @@
+import { paint } from "./paint";
+import { mountViewport } from "./viewport";
+import { modes, themes, controls } from "../presentation";
 import type { ViewerModel, UseCase } from "../model";
 import type { Selection, Actions } from "../viewer";
 export interface ViewerHost {
@@ -13,12 +16,29 @@ export interface ViewerHost {
 }
 export const dom: ViewerHost = {
   read: () => JSON.parse(document.getElementById("model")!.textContent!),
-  configure({ source }) {
+  configure(model) {
+    const { source } = model;
+    const opts = (model.presentation ??= {});
     const settings = new URLSearchParams(location.search);
     const main = document.querySelector("main")!;
-    if (settings.get("theme") === "dark") document.body.dataset.theme = "dark";
-    if (settings.get("mode") === "compact") main.dataset.mode = "compact";
-    if (settings.get("controls") === "false") main.dataset.controls = "false";
+    opts.theme =
+      themes.find((t) => t === settings.get("theme")) ?? opts.theme ?? "light";
+    opts.mode = modes.find((m) => m === settings.get("mode")) ?? opts.mode;
+    if (settings.has("numbers"))
+      opts.numbers = ["true", "1"].includes(settings.get("numbers")!);
+    const style = settings.get("controls");
+    const layout =
+      style === "false"
+        ? "none"
+        : (controls.find((c) => c === style) ??
+          (settings.get("mode") === "compact"
+            ? "compact"
+            : (opts.controls ?? "full")));
+    document.body.dataset.theme = opts.theme;
+    if (layout === "compact" || settings.get("mode") === "compact")
+      main.dataset.mode = "compact";
+    if (layout === "none") main.dataset.controls = "false";
+    mountViewport(document.querySelector<HTMLElement>(".canvas")!, layout);
     const download = document.getElementById("download");
     if (download && source !== undefined)
       download.onclick = () => {
@@ -38,28 +58,35 @@ export const dom: ViewerHost = {
         settings.get("usecase") ??
         undefined,
       step: Number(
-        document.documentElement.dataset.previewStep ?? settings.get("step"),
+        document.documentElement.dataset.previewStep ??
+          settings.get("step") ??
+          (settings.has("usecase") ? 0 : (opts.step ?? 0)),
       ),
     };
   },
-  highlight({ scenario, ids, nodes, step }) {
+  highlight({ scenario, presentation, step }) {
     const data = document.documentElement.dataset;
     if (data.pathsPreview !== undefined) {
       data.previewCase = scenario?.slug ?? "";
       data.previewStep = String(step + 1);
     }
     const map = document.querySelector<SVGSVGElement>("svg")!;
-    for (const el of map.querySelectorAll<SVGElement>(
-      ".node,path.flowchart-link",
-    )) {
-      const on = el.dataset.node
-        ? nodes.has(el.dataset.node)
-        : ids.has(el.dataset.id ?? "");
-      el.classList.toggle("dim", !!scenario && !on);
-      el.classList.toggle("active", on);
-    }
+    paint(map, presentation);
+    map.setAttribute("role", "img");
+    map.setAttribute("aria-label", presentation.title);
+    for (const badge of map.querySelectorAll<SVGElement>("[data-badge]"))
+      badge.style.cursor = "pointer";
   },
-  bind(cases, { move, select, choose }) {
+  bind(cases, { move, select, choose, interaction }) {
+    document
+      .querySelector(".canvas svg")!
+      .addEventListener("click", (event) => {
+        const target = (event.target as Element).closest<SVGElement>(
+          "[data-badge],path.flowchart-link",
+        );
+        const id = target?.dataset.badge ?? target?.dataset.id;
+        if (id) interaction(id);
+      });
     const key = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") move(1);
       if (e.key === "ArrowLeft") move(-1);

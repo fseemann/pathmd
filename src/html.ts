@@ -7,6 +7,7 @@ export async function renderHtml(
   viewer: ViewerAssets,
   widget: boolean,
   usecase?: string,
+  presentation?: ViewerModel["presentation"],
 ) {
   const { source, diagrams } = doc;
   const { cases, edges, svg } = model;
@@ -16,7 +17,8 @@ export async function renderHtml(
     : `<header><b>⌘ &nbsp; PATHS</b> / Architecture wiki <button id="download">↓ Markdown</button></header>` +
       doc.html({ embeds: new Map([[diagrams[0].slot, panel]]) });
   const data = JSON.stringify({
-    cases,
+    cases: cases.map(({ title, slug, steps }) => ({ title, slug, steps })),
+    presentation,
     edges,
     source: widget ? undefined : source,
     usecase,

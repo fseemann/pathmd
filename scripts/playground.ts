@@ -59,6 +59,26 @@ for (const slug of ["overview", ...cases.map((c) => c.slug)])
     "-o",
     dir + slug + ".svg",
   );
+// Build the actual step galleries once. The static playground never invokes a shell.
+for (const theme of ["light", "dark", "print"])
+  for (const preset of ["diagram", "annotated", "documented"])
+    cli(
+      "render",
+      example,
+      "--format",
+      "svg",
+      "--all",
+      "--steps",
+      "--mode",
+      "progress",
+      "--numbers",
+      "--theme",
+      theme,
+      "--preset",
+      preset,
+      "-o",
+      dir + theme + "-" + preset,
+    );
 const wiki = await documents.read(dir + "wiki.md");
 await write(
   dir + "wiki.html",

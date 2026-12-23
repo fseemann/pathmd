@@ -19,7 +19,7 @@ async function main() {
     process.exitCode = exitCode;
     return;
   }
-  const { file, out, format, usecase, all } = options(args);
+  const { file, out, format, usecase, all, presentation } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
@@ -28,22 +28,31 @@ async function main() {
     doc,
     diagrams,
     capture ? "snapshots" : "interactive",
+    "standalone",
+    presentation,
   );
   const { cases, edgeCount } = model;
-  if (
-    usecase !== undefined &&
-    usecase !== "overview" &&
-    !cases.some((c) => c.slug === usecase)
-  )
-    throw Error(`Unknown use case: ${usecase}`);
   if (capture) {
-    const files = staticFiles(doc, model, out, format, all, usecase);
+    const files = staticFiles(
+      doc,
+      model,
+      out,
+      format,
+      all,
+      usecase,
+      presentation.steps,
+    );
     await documents.writeFiles(files, file);
     for (const path of files.keys()) console.log(path);
     return;
   }
   await documents.writeFiles(
-    new Map([[out, await renderHtml(doc, model, viewer, widget, usecase)]]),
+    new Map([
+      [
+        out,
+        await renderHtml(doc, model, viewer, widget, usecase, presentation),
+      ],
+    ]),
     file,
   );
   console.log(`${out}: ${cases.length} use cases, ${edgeCount} edges`);

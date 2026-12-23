@@ -93,34 +93,48 @@ section {
   grid-template-columns: minmax(0, 1fr) 340px;
 }
 .canvas {
+  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   background: radial-gradient(#d5deda 0.8px, transparent 1px) 0 0/18px 18px;
-  overflow: auto;
-  padding: 12px;
+  overflow: clip;
+  padding: 56px 12px 12px;
 }
-#map {
+.canvas[tabindex] {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.canvas.panning {
+  cursor: grabbing;
+}
+.canvas > svg {
   width: 100%;
   max-width: none !important;
   height: auto;
-  min-width: 540px;
+  max-height: 70svh;
+  transform-origin: center;
 }
-#map .dim {
-  opacity: 0.28;
+.viewport-tools {
+  display: flex;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  gap: 4px;
 }
-#map .active rect,
-#map .active .label-container {
-  fill: #ddf7eb !important;
-  stroke: #00816a !important;
-  stroke-width: 2px !important;
-  rx: 8;
+.viewport-tools button {
+  min-width: 44px;
+  height: 44px;
+  padding: 4px;
+  font-weight: bold;
 }
-#map rect {
-  rx: 8;
+.canvas:focus-visible {
+  outline: 2px solid #00816a;
+  outline-offset: -3px;
 }
-#map path.active {
-  stroke: #00816a !important;
-  stroke-width: 3px !important;
+main[data-controls="false"] .canvas {
+  padding: 12px;
 }
 aside {
   padding: 16px;
@@ -193,11 +207,8 @@ pre {
     border-top: 1px solid #dde4e2;
     min-height: 0;
   }
-  #map {
-    min-width: 0;
-  }
   .canvas {
-    padding: 0;
+    padding-inline: 4px;
   }
   #tabs {
     padding: 7px;
@@ -218,6 +229,7 @@ pre {
   }
 }
 main[data-controls="false"] #tabs,
+main[data-controls="false"] .viewport-tools,
 main[data-controls="false"] aside {
   display: none;
 }
@@ -252,20 +264,29 @@ body[data-theme="dark"] #tabs [aria-pressed="true"] {
 body[data-theme="dark"] .canvas {
   background: radial-gradient(#294346 0.8px, transparent 1px) 0 0/18px 18px;
 }
-body[data-theme="dark"] #map path.active {
-  stroke: #53e2b9 !important;
+body[data-theme="print"] {
+  background: white;
+  color: black;
+}
+body[data-theme="print"] .canvas {
+  background: white;
 }
 @media print {
   header,
   #tabs,
   aside,
+  .viewport-tools,
   button {
     display: none;
   }
   .layout {
     display: block;
   }
-  #map .dim {
-    opacity: 1;
+  .canvas {
+    padding: 0;
+    background: white !important;
+  }
+  .canvas > svg {
+    transform: none !important;
   }
 }

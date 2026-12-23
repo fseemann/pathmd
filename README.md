@@ -93,6 +93,34 @@ paths render demo/orders.md --format github-markdown -o wiki.md
 
 `validate` loads the Mermaid parser in headless Chromium without rendering or writing diagrams. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
 
+## Diagram presentation and export
+
+Use the same Markdown for an interactive widget and an illustrated walkthrough. Steps are one-based; their order is taken from the list, not the order of the Mermaid arrows.
+
+```sh
+paths render demo/orders.md --format widget --usecase cancel-order \
+  --mode progress --step 4 --numbers --theme dark --controls compact -o cancel.html
+paths render demo/orders.md --format svg --usecase cancel-order \
+  --preset documented --theme print -o cancellation.svg
+paths render demo/orders.md --format svg --all --steps --mode progress \
+  --preset documented --out dist/walkthrough
+```
+
+| Flag | Behavior |
+| --- | --- |
+| `--mode highlight` | Default. Dim unrelated calls and nodes. |
+| `--mode isolate` | Hide unrelated calls and nodes, keeping the original layout. |
+| `--mode step --step N` | Show a single call. `--step N` alone also selects a call. |
+| `--mode progress --step N` | Emphasize the current call and distinguish earlier calls from future ones. |
+| `--numbers` | Overlay original step numbers on visible interactions. Repeated calls share a badge. |
+| `--theme light\|dark\|print` | Light by default, dark for screens, monochrome for print. |
+| `--controls full\|compact\|none` | Widget and HTML controls. Zoom, pan and fit operate on the viewport, not the underlying graph. |
+| `--preset diagram\|annotated\|documented` | Static images only. The default has no visible framing. Annotated adds a title and numbers. Documented adds the introductory paragraph after the use-case heading and a step legend. |
+
+Choose `--usecase SLUG` when specifying a single step. For SVGs, `--steps` with either `--all` or `--usecase SLUG` writes a directory, not a single file. Each scenario gets `SLUG/overview.svg` and numbered files such as `cancel-order/04-refund.svg`. `--all` includes the architecture overview as well. `manifest.json` lists the generated relative SVG paths. `--all` without `--steps` retains the original flat filenames. Use a fresh directory or consult the manifest; these exports do not delete older files.
+
+Widget URL settings override the initial selection, for example `?usecase=cancel-order&step=4&mode=progress&numbers=1&theme=dark&controls=compact`. Click a numbered badge or an edge in the selected use case to follow it. Click again to cycle repeated interactions. Escape returns to the entire path. An isolated image is a visual filter, not redaction: hidden elements remain in the file.
+
 ## Authoring
 
 Use trusted local docs only. Write one Mermaid flowchart with unique, simple alphanumeric edge IDs (`A action@--> B`), no edge labels. Start each scenario with a unique plain `##` heading followed by a period-numbered list. Begin each item with a backticked edge ID. Ordered lists with no edge IDs are ordinary prose. Case IDs are lowercase ASCII heading slugs with punctuation and spaces replaced by hyphens; `overview` is reserved. The sample has no remote dependencies. Local media in prose are not packaged.
