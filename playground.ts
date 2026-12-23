@@ -1,17 +1,18 @@
-import MarkdownIt from "markdown-it";
-import { readModel } from "./model";
+import { runtime, playground } from "./playground-runtime";
+import { compile } from "./model";
+const { documents, markdown, diagrams } = runtime;
+const write = (path: string, body: string) =>
+  documents.writeFiles(new Map([[path, body]]));
 const dir = "public/playground/";
 function cli(...args: string[]) {
   const result = Bun.spawnSync([process.execPath, "index.ts", ...args]);
   if (result.exitCode !== 0) throw Error(result.stderr.toString());
   return result.stdout.toString().trim();
 }
-const { source, cases } = await readModel("orders.md", true);
-await Bun.write(dir + "orders.md", source);
-await Bun.write(
-  dir + "invalid.md",
-  source.replace("`refund`", "`unknownRefund`"),
-);
+const source = await documents.read("orders.md");
+const { cases } = await compile(markdown.parse(source), diagrams, "validate");
+await write(dir + "orders.md", source);
+await write(dir + "invalid.md", source.replace("`refund`", "`unknownRefund`"));
 const ok = cli("validate", "orders.md");
 const failed = Bun.spawnSync([
   process.execPath,
@@ -40,20 +41,14 @@ for (const slug of ["overview", ...cases.map((c) => c.slug)])
     "-o",
     dir + slug + ".svg",
   );
-const wiki = await Bun.file(dir + "wiki.md").text();
-await Bun.write(
+const wiki = await documents.read(dir + "wiki.md");
+await write(
   dir + "wiki.html",
   `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:16px/1.6 system-ui;color:#243746;padding:2% 5%}img{max-width:100%}summary{cursor:pointer;font-weight:600}details{padding:14px;border:1px solid #ddd;border-radius:8px;margin:10px 0}</style>` +
-    new MarkdownIt({ html: true }).render(wiki),
+    playground.preview(wiki),
 );
-const template = await Bun.file("playground.html").text();
-await Bun.write(
+await write(
   dir + "index.html",
-  template.replace("PATHS_MODEL_PLACEHOLDER", () =>
-    JSON.stringify({ cases, ok, error, wiki, source }).replaceAll(
-      "<",
-      "\\u003c",
-    ),
-  ),
+  playground.page({ cases, ok, error, wiki, source }),
 );
 console.log(`Built ${dir}index.html`);

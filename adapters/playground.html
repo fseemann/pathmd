@@ -197,8 +197,10 @@
   </main>
   <script>
     const { cases, ok, error, wiki, source } = PATHS_MODEL_PLACEHOLDER;
-    const $ = (s) => document.querySelector(s),
-      tools = $("#tools"),
+    const $ = (selector, parent = document) => parent.querySelector(selector);
+    const create = tag => document.createElement(tag);
+    const all = selector => document.querySelectorAll(selector);
+    const tools = $("#tools"),
       output = $("#output"),
       link = $("#open");
     $("#source").textContent = source;
@@ -221,7 +223,7 @@
       ...cases,
     ];
     for (const [id, title] of Object.entries(modes)) {
-      const btn = document.createElement("button");
+      const btn = create("button");
       btn.dataset.mode = id;
       btn.textContent = title;
       btn.onclick = () => {
@@ -232,9 +234,9 @@
       $("nav").append(btn);
     }
     function select(id, label, opts, value, change) {
-      const l = document.createElement("label");
+      const l = create("label");
       l.textContent = label;
-      const s = document.createElement("select");
+      const s = create("select");
       s.id = id;
       for (const [id, title] of opts) s.add(new Option(title, id));
       s.value = value;
@@ -249,7 +251,7 @@
     function draw() {
       tools.replaceChildren();
       output.replaceChildren();
-      for (const btn of document.querySelectorAll("nav button"))
+      for (const btn of all("nav button"))
         btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
       let cmd = "paths render orders.md --format ",
         url = "";
@@ -323,10 +325,10 @@
         output.append(img);
       } else if (mode === "all") {
         cmd += "svg --all -o all/";
-        const grid = document.createElement("div");
+        const grid = create("div");
         grid.className = "gallery";
         for (const c of scenarios) {
-          const a = document.createElement("a");
+          const a = create("a");
           a.textContent = c.title + " ↗";
           a.href = "all/" + c.slug + ".svg";
           a.target = "_blank";
@@ -342,9 +344,9 @@
         cmd += "github-markdown -o wiki.md";
         tools.innerHTML =
           '<a href="wiki.md" download>↓ wiki.md</a> <small>Local preview · copy wiki-assets/ alongside the file</small>';
-        const d = document.createElement("details");
+        const d = create("details");
         d.innerHTML = "<summary>Generated Markdown</summary><pre></pre>";
-        d.querySelector("pre").textContent = wiki;
+        $("pre",d).textContent = wiki;
         output.append(d);
       } else {
         tools.innerHTML =
@@ -362,7 +364,7 @@
         }
         url = invalid ? "invalid.md" : "orders.md";
         cmd = "paths validate " + url;
-        const pre = document.createElement("pre");
+        const pre = create("pre");
         pre.textContent = invalid ? "Exit 1 · " + error : "Exit 0 · " + ok;
         output.append(pre);
       }
@@ -370,14 +372,14 @@
       link.href = url;
       $("#command").textContent = cmd;
       if (["html", "widget", "wiki"].includes(mode)) {
-        const frame = document.createElement("iframe");
+        const frame = create("iframe");
         frame.title = modes[mode];
         frame.src = url;
         output.append(frame);
         if (mode === "widget") {
-          const d = document.createElement("details");
+          const d = create("details");
           d.innerHTML = "<summary>Embed this view</summary><pre></pre>";
-          d.querySelector("pre").textContent =
+          $("pre",d).textContent =
             `<iframe src="${link.href}" title="Order platform" sandbox="allow-scripts" width="100%" height="720"></iframe>`;
           output.append(d);
         }

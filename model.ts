@@ -1,144 +1,111 @@
-import MarkdownIt from "markdown-it";
-import { launch } from "./browser";
-import { snapshots } from "./static";
-export async function readModel(
-  file: string,
-  validate = false,
-  capture = false,
-  fragment?: string,
-) {
-  let images: Record<string, string> = {};
-  const source = fragment ?? (await Bun.file(file).text());
-  const md = new MarkdownIt({ html: false });
-  const tokens = md.parse(source, {});
-  const diagrams = tokens.filter(
-    (t) => t.type === "fence" && t.info.trim() === "mermaid",
-  );
-  if (diagrams.length !== 1)
-    throw Error("Provide exactly one Mermaid flowchart");
-  const cases: {
-    slug: string;
-    title: string;
-    steps: { id: string; text: string }[];
-  }[] = [];
-  let title = "",
-    current: (typeof cases)[number] | undefined;
+import type { DiagramRenderer } from "./ports";
+export interface Step {
+  id: string;
+  text: string;
+}
+export interface UseCase {
+  slug: string;
+  title: string;
+  steps: Step[];
+}
+export type Edges = Record<string, [from: string, to: string]>;
+export interface RenderedDiagram {
+  // Only explicitly named interactions may be referenced by steps.
+  edges: Edges;
+  edgeCount: number; // Includes anonymous connections shown in the overview.
+  svg: string;
+  images: Record<string, string>;
+}
+export interface DiagramModel extends RenderedDiagram {
+  cases: UseCase[];
+}
+export interface ViewerModel {
+  cases: UseCase[];
+  edges: Edges;
+  source?: string;
+  usecase?: string;
+}
+export type RenderMode = "validate" | "interactive" | "snapshots";
+export interface Span {
+  start: number;
+  end: number;
+}
+export interface DiagramBlock extends Span {
+  slot: number;
+  code: string;
+}
+export interface Heading extends Span {
+  title: string;
+  level: number;
+  anchor: string;
+}
+export interface Reference {
+  href: string;
+  architecture: boolean;
+  slot: number;
+  after: number;
+}
+export interface NumberedItem {
+  heading: number;
+  list: number;
+  line: number;
+  edge?: string;
+  text: string;
+}
+export interface DocumentModel {
+  source: string;
+  title: string;
+  headings: Heading[];
+  diagrams: DiagramBlock[];
+  links: Reference[];
+  items: NumberedItem[];
+}
+function scenarios(doc: DocumentModel) {
+  const cases: UseCase[] = [];
   const lists = new Map<number, { hasEdge: boolean; missingLine?: number }>();
-  for (const [i, t] of tokens.entries()) {
-    if (t.type === "ordered_list_open")
-      lists.set(t.level + 1, { hasEdge: false });
-    if (t.type === "ordered_list_close") lists.delete(t.level + 1);
-    if (t.type === "heading_open" && t.tag === "h2") {
-      title = tokens[i + 1].content;
-      current = undefined;
-    }
-    if (t.type !== "list_item_open" || !title || t.markup !== ".") continue;
-    const list = lists.get(t.level)!;
-    const inline = tokens[i + 2];
-    const first = inline?.children?.[0];
-    if (first?.type === "code_inline") list.hasEdge = true;
-    else list.missingLine ??= (t.map?.[0] ?? 0) + 1;
+  let previous = -1;
+  for (const item of doc.items) {
+    const title = doc.headings[item.heading]?.title;
+    if (!title) continue;
+    const list = lists.get(item.list) ?? { hasEdge: false };
+    lists.set(item.list, list);
+    if (item.edge !== undefined) list.hasEdge = true;
+    else list.missingLine ??= item.line;
     if (list.hasEdge && list.missingLine)
       throw Error(`${title}: missing edge ID at line ${list.missingLine}`);
-    if (first?.type !== "code_inline") continue;
-    if (!current) {
+    if (item.edge === undefined) continue;
+    if (previous !== item.heading) {
+      previous = item.heading;
       const slug = title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
       if (!slug || slug === "overview" || cases.some((c) => c.slug === slug))
         throw Error(`invalid or duplicate use case: ${title}`);
-      current = { slug, title, steps: [] };
-      cases.push(current);
+      cases.push({ slug, title, steps: [] });
     }
-    current.steps.push({
-      id: first.content,
-      text: inline
-        .children!.slice(1)
-        .map((x) => x.content)
-        .join("")
-        .trim(),
-    });
+    cases.at(-1)!.steps.push({ id: item.edge, text: item.text });
   }
-  if (!cases.length && fragment === undefined)
+  return cases;
+}
+export async function compile(
+  doc: DocumentModel,
+  renderer: DiagramRenderer,
+  mode: RenderMode,
+  scope: "standalone" | "fragment" = "standalone",
+): Promise<DiagramModel> {
+  const { diagrams } = doc;
+  if (diagrams.length !== 1)
+    throw Error("Provide exactly one Mermaid flowchart");
+  const cases = scenarios(doc);
+  if (!cases.length && scope === "standalone")
     throw Error(
       "Expected ## heading and numbered steps starting with `edgeId`",
     );
-  const ids = new Set<string>();
-  for (const line of diagrams[0].content.split("\n")) {
-    if (line.trimStart().startsWith("%%")) continue;
-    for (const [, id] of line.matchAll(/\b([\w-]+)@(?=[-.=~])/g)) {
-      if (ids.has(id)) throw Error(`duplicate edge: ${id}`);
-      ids.add(id);
-    }
-  }
-  const browser = await launch();
-  let result;
-  try {
-    const page = await browser.newPage();
-    await page.route("**/*", (r) => r.abort());
-    await page.addScriptTag({
-      path: import.meta.dir + "/node_modules/mermaid/dist/mermaid.min.js",
-    });
-    result = await page.evaluate(
-      async ({ code, validate }) => {
-        const m = (window as any).mermaid;
-        m.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          // Static exports strip foreignObject; use native SVG text in every view.
-          htmlLabels: false,
-          theme: "base",
-          themeVariables: {
-            fontFamily: "Arial, sans-serif",
-            fontSize: "16px",
-            primaryColor: "#ffffff",
-            primaryTextColor: "#172f3b",
-            primaryBorderColor: "#9fb2bb",
-            lineColor: "#79939f",
-          },
-          flowchart: {
-            rankSpacing: 74,
-            nodeSpacing: 34,
-            padding: 14,
-            diagramPadding: 16,
-          },
-        });
-
-        const graph = await m.mermaidAPI.getDiagramFromText(code);
-        if (validate)
-          return {
-            svg: "",
-            edges: Object.fromEntries(
-              graph.db.getEdges().map((e: any) => [e.id, [e.start, e.end]]),
-            ) as Record<string, string[]>,
-          };
-        const { svg } = await m.render("map", code);
-        document.body.innerHTML = svg;
-        const paths = [
-          ...document.querySelectorAll<SVGPathElement>("path.flowchart-link"),
-        ];
-        const edges: Record<string, string[]> = {};
-        for (const e of graph.db.getEdges()) {
-          const path = paths.find((p) => p.dataset.id === e.id);
-          if (!path) continue;
-          edges[e.id] = [e.start, e.end];
-        }
-        for (const n of document.querySelectorAll<SVGGElement>("g.node"))
-          n.dataset.node = n.id
-            .replace(/^map-flowchart-/, "")
-            .replace(/-\d+$/, "");
-        return { svg: document.querySelector("svg")!.outerHTML, edges };
-      },
-      { code: diagrams[0].content, validate },
-    );
-    if (capture) images = await snapshots(page, result.edges, cases);
-  } finally {
-    await browser.close();
-  }
+  const result = await renderer.render({ code: diagrams[0].code, cases, mode });
   for (const c of cases)
     for (const step of c.steps)
-      if (!ids.has(step.id) || !Object.hasOwn(result.edges, step.id))
+      if (!Object.hasOwn(result.edges, step.id))
         throw Error(`${c.title}: unknown edge ${step.id}`);
-  return { cases, result, md, tokens, source, diagrams, images };
+  return { cases, ...result };
 }

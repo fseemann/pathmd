@@ -2,6 +2,20 @@
 
 Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `orders.md` for one document and `demo/` for the Parcel handbook.
 
+## Code structure
+
+`runtime.ts` wires the CLI to the implementations in `adapters/`. To test a different backend, pass a `Services` object to `buildWiki` instead of changing the CLI. `ports.test.ts` shows an in-memory build.
+
+| Contract | Responsibility | Default implementation |
+| --- | --- | --- |
+| `DocumentStore`, `SiteWriter` | Read sources, protect inputs, stage and publish a complete site | `adapters/files.ts` |
+| `Markdown`, `ParsedDocument` | Extract headings, numbered items, links and diagram slots; render with optional rewrites | `adapters/markdown.ts` |
+| `DiagramRenderer` | Resolve named edges, render SVG and capture snapshots | `adapters/mermaid.ts` using Playwright |
+| `ViewerAssets`, `WikiNavigation` | Supply bundled controls, styles and wiki search | `adapters/viewer.ts`, `adapters/navigation.ts` |
+| `Viewer`, `ViewerHost` | Display selection state and bind browser interactions | `adapters/react.tsx`, `adapters/dom.ts` |
+
+`model.ts` validates scenarios against one diagram at a time. `viewer.ts` computes selections without React or a browser. Keep parser tokens, browser handles and filesystem operations inside adapters. The CLI still renders diagrams at build time; this refactor does not implement the pending rendering ADR.
+
 ## Build a directory
 
 After setup, run from the project root:
