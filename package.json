@@ -1,0 +1,25 @@
+{
+  "name": "orderpaths",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/markdown-it": "^14.2.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "markdown-it": "^15.2.1",
+    "mermaid": "11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
