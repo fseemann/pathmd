@@ -1,6 +1,22 @@
 # Paths
 
-Turn one Markdown document into a diagram you can explore, static architecture snapshots, or a portable wiki page. See `orders.md` for the authoring convention.
+Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `orders.md` for one document and `demo/` for the Parcel handbook.
+
+## Build a directory
+
+After setup, run from the project root:
+
+```sh
+./index.ts validate demo
+./index.ts build demo --out public/wiki
+./index.ts build demo --format github-markdown --out dist/github
+./index.ts build demo --format widgets --out dist/widgets
+bun verify-demo.ts
+```
+
+Open `public/wiki/index.html` or serve the entire output tree. HTML builds rewrite relative Markdown links, group pages by folder and include a client-side search over all pages. The start page is `index.md`, `Home.md`, `README.md` or the first page found, in that order. GitHub Markdown builds keep source paths and create adjacent SVG asset folders. Widget builds emit HTML for diagrams only. Use separate, dedicated output folders outside the input: a successful rebuild replaces **all** contents of a Paths-managed output folder, including manual edits. Failed builds leave the previous version intact.
+
+A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Steps under `##` headings following a diagram belong to it until the next diagram. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. See `demo/flows/checkout.md`. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
 
 ## Setup
 

@@ -6,7 +6,8 @@
   "bin": {"paths":"./index.ts"},
   "scripts": {
     "build": "bun index.ts render orders.md -o public/index.html && bun playground.ts",
-    "verify": "bun run typecheck && bun run build && bun test && bun test.ts",
+    "wiki": "bun index.ts build demo --out public/wiki",
+    "verify": "bun run typecheck && bun run build && bun test && bun test.ts && bun run wiki && bun verify-demo.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
