@@ -148,6 +148,16 @@
     #tools {
       display: contents;
     }
+    .toolbar-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .toolbar-options input {
+      accent-color: #13473f;
+      margin: 0;
+    }
     #tools[hidden] {
       display: none;
     }
@@ -220,6 +230,8 @@
       invalid = false,
       theme = "light",
       layout = "full", pathMode = "highlight", numbers="0", preset="standard";
+    const toolbarOptions = { find: "Find node", zoom: "Zoom", fit: "Fit" };
+    const enabled = new Set(Object.keys(toolbarOptions));
     const choices = [
       { slug: "overview", title: "Overview", steps: [] },
       ...flows,
@@ -249,6 +261,28 @@
       };
       l.append(s);
       tools.append(l);
+    }
+    function toolbarChoices() {
+      const group = create("span");
+      group.className = "toolbar-options";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "Diagram toolbar");
+      for (const [key, title] of Object.entries(toolbarOptions)) {
+        const label = create("label");
+        const input = create("input");
+        input.type = "checkbox";
+        input.id = `toolbar-${key}`;
+        input.checked = enabled.has(key);
+        input.onchange = () => {
+          if (input.checked) enabled.add(key);
+          else enabled.delete(key);
+          draw();
+          $("#" + input.id)?.focus();
+        };
+        label.append(input, title);
+        group.append(label);
+      }
+      tools.append(group);
     }
     function draw() {
       tools.replaceChildren();
@@ -313,10 +347,18 @@
         select("numbers","Numbers",[["0","Off"],["1","On"]],numbers,v=>numbers=v);
         const file = mode === "widget" ? "widget.html" : "orders.html";
         const params=new URLSearchParams({flow:slug,theme,mode:pathMode,controls:layout,numbers});
+        if (layout !== "none") {
+          toolbarChoices();
+          const keys = Object.keys(toolbarOptions);
+          if (enabled.size !== keys.length)
+            params.set("toolbar", keys.filter(key => enabled.has(key)).join(",") || "none");
+        }
         if(step)params.set("step",step);
         url=file+"?"+params;
         cmd+=`${mode} --flow ${slug} --mode ${pathMode}`+(step?` --step ${step}`:"")+
-          ` --theme ${theme} --controls ${layout}`+(numbers==="1"?" --numbers":"")+` -o ${file}`;
+          ` --theme ${theme} --controls ${layout}`+
+          (params.has("toolbar") ? ` --toolbar ${params.get("toolbar")}` : "")+
+          (numbers==="1"?" --numbers":"")+` -o ${file}`;
       } else if (mode === "svg") {
         select("preset","Export",[["standard","Default"],["diagram","Numbered"],["annotated","Annotated"],["documented","Documented"]],preset,v=>{preset=v;step=""});
         if(preset==="standard"){

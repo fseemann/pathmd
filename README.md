@@ -116,11 +116,14 @@ paths render demo/orders.md --format svg --all --steps --mode progress \
 | `--numbers` | Overlay original step numbers on visible interactions. Repeated calls share a badge. |
 | `--theme light\|dark\|print` | Light by default, dark for screens, monochrome for print. |
 | `--controls full\|compact\|none` | Widget and HTML controls. Zoom, pan and fit operate on the viewport, not the underlying graph. |
+| `--toolbar all\|none\|find,zoom,fit` | Show all toolbar tools (default), none, or a comma-separated subset in HTML and widgets. `zoom` includes both buttons. |
 | `--preset diagram\|annotated\|documented` | Static images only. The default has no visible framing. Annotated adds a title and numbers. Documented adds the introductory paragraph after the use-case heading and a step legend. |
 
 Choose `--flow SLUG` when specifying a single step. For SVGs, `--steps` with either `--all` or `--flow SLUG` writes a directory, not a single file. Each flow gets `SLUG/overview.svg` and numbered files such as `cancel-order/04-refund.svg`. `--all` includes the architecture overview as well. `manifest.json` lists the generated relative SVG paths. `--all` without `--steps` retains the original flat filenames. Use a fresh directory or consult the manifest; these exports do not delete older files.
 
 Widget URL settings override the initial selection, for example `?flow=cancel-order&step=4&mode=progress&numbers=1&theme=dark&controls=compact`. Click a numbered badge or an edge in the selected flow to follow it. Click again to cycle repeated interactions. Escape returns to the entire path. An isolated image is a visual filter, not redaction: hidden elements remain in the file.
+
+Use `--toolbar zoom,fit` to omit Find node or `--toolbar none` to hide the toolbar while keeping flow tabs and steps. Override the exported setting with `?toolbar=find,fit` or `?toolbar=all`. Keyboard shortcuts, panning, pinch zoom and automatic step focus still work. `--controls none` hides the toolbar as well as flow controls.
 
 ## Authoring
 

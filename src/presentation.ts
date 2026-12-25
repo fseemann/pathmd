@@ -3,12 +3,29 @@ export const modes = ["highlight", "isolate", "step", "progress"] as const;
 export const themes = ["light", "dark", "print"] as const;
 export const presets = ["diagram", "annotated", "documented"] as const;
 export const controls = ["full", "compact", "none"] as const;
+export const toolbarItems = ["find", "zoom", "fit"] as const;
+export type ToolbarSelection = readonly (typeof toolbarItems)[number][];
+export function parseToolbar(
+  value: string | null | undefined,
+): ToolbarSelection | undefined {
+  if (value === "all") return toolbarItems;
+  if (value === "none") return [];
+  if (!value) return;
+  const selection: (typeof toolbarItems)[number][] = [];
+  for (const part of value.split(",")) {
+    const item = toolbarItems.find((item) => item === part);
+    if (!item || selection.includes(item)) return;
+    selection.push(item);
+  }
+  return selection;
+}
 export type State = "default" | "active" | "completed" | "dimmed" | "hidden";
 export interface PresentationOptions {
   mode?: (typeof modes)[number];
   theme?: (typeof themes)[number];
   preset?: (typeof presets)[number];
   controls?: (typeof controls)[number];
+  toolbar?: ToolbarSelection;
   numbers?: boolean;
   step?: number;
 }

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Page } from "playwright";
 import { launch } from "./browser";
 
-async function mount(page: Page, controls: "full" | "compact" | "none") {
+async function mount(page: Page, controls: "full" | "compact" | "none", toolbar?: readonly "find"[]) {
   const build = await Bun.build({
     entrypoints: ["src/adapters/viewport.ts"],
     target: "browser",
@@ -19,12 +19,22 @@ async function mount(page: Page, controls: "full" | "compact" | "none") {
   await page.addScriptTag({
     type: "module",
     content: `${await build.outputs[0]!.text()}
-      mountViewport(document.querySelector('.canvas'), '${controls}');`,
+      mountViewport(document.querySelector('.canvas'), '${controls}', ${JSON.stringify(toolbar)});`,
   });
   expect(await canvas.boundingBox()).toEqual(initial);
   expect(await canvas.getAttribute("tabindex")).toBe("0");
   return canvas;
 }
+
+test("find-only toolbar is not mounted when there are no nodes to find", async () => {
+  const browser = await launch();
+  try {
+    const canvas = await mount(await browser.newPage(), "full", ["find"]);
+    expect(await canvas.locator(".viewport-tools").count()).toBe(0);
+  } finally {
+    await browser.close();
+  }
+});
 
 test("zoom, keyboard pan and fit keep the diagram layout stable", async () => {
   const browser = await launch();

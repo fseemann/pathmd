@@ -3,6 +3,7 @@ import {
   presets,
   themes,
   controls,
+  parseToolbar,
   type ExportOptions,
 } from "./presentation";
 function choice<T extends string>(
@@ -27,7 +28,7 @@ paths render INPUT.md --format github-markdown [-o FILE]
 Render: --theme light|dark|print  --numbers  --mode highlight|isolate|step|progress
         --flow SLUG --step N (one-based)
 SVG:    --preset diagram|annotated|documented  --steps (--all or --flow SLUG)
-Widget/HTML: --controls full|compact|none`;
+Widget/HTML: --controls full|compact|none  --toolbar all|none|find,zoom,fit (comma-separated subset)`;
 export function options(args: string[]) {
   if (args[0] === "render") args.shift();
   const {
@@ -39,6 +40,7 @@ export function options(args: string[]) {
     options: {
       theme: { type: "string" },
       controls: { type: "string" },
+      toolbar: { type: "string" },
       preset: { type: "string" },
       mode: { type: "string" },
       numbers: { type: "boolean" },
@@ -84,6 +86,11 @@ export function options(args: string[]) {
     throw Error(`--mode ${mode} requires --step N or --steps`);
   if (!interactive && values.controls !== undefined)
     throw Error("--controls requires widget or html");
+  if (!interactive && values.toolbar !== undefined)
+    throw Error("--toolbar requires widget or html");
+  const toolbar = parseToolbar(values.toolbar);
+  if (values.toolbar !== undefined && toolbar === undefined)
+    throw Error("Expected --toolbar all|none or a comma-separated subset of find,zoom,fit");
   if (interactive && values.preset !== undefined)
     throw Error("--preset requires SVG or GitHub Markdown");
   if (format === "svg" && !focused && !all && (mode || values.numbers))
@@ -95,6 +102,7 @@ export function options(args: string[]) {
     theme: choice("theme", values.theme, themes),
     preset: choice("preset", values.preset, presets),
     controls: choice("controls", values.controls, controls),
+    toolbar,
     flow,
     all: all || format === "github-markdown",
     steps,

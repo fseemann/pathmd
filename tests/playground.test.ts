@@ -37,8 +37,17 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     expect(await p.locator("#command").innerText()).toContain(
       "--mode progress --step 4",
     );
+    await p.getByRole("checkbox", { name: "Find node" }).uncheck();
+    await frame.getByLabel("Fit diagram").waitFor();
+    expect(await frame.getByLabel("Find node").count()).toBe(0);
+    expect(await p.locator("#command").innerText()).toContain("--toolbar zoom,fit");
+    await p.getByRole("checkbox", { name: "Zoom" }).uncheck();
+    await p.getByRole("checkbox", { name: "Fit", exact: true }).uncheck();
+    expect(await p.locator("#command").innerText()).toContain("--toolbar none");
     await p.click("[data-mode=html]");
     await frame.locator("h1").waitFor();
+    await frame.locator("#tabs button").first().waitFor();
+    expect(await frame.getByRole("toolbar").count()).toBe(0);
     await p.click("[data-mode=svg]");
     await p.selectOption("#flow", "track-shipment");
     await p.waitForSelector('img[src*="track-shipment.svg"]');

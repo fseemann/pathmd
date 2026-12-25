@@ -1,6 +1,9 @@
+import { toolbarItems, type ToolbarSelection } from "../presentation";
+
 export function mountViewport(
   canvas: HTMLElement,
   controls: "full" | "compact" | "none",
+  selection: ToolbarSelection = toolbarItems,
 ) {
   const svg = canvas.querySelector("svg");
   if (!svg) return;
@@ -14,15 +17,19 @@ export function mountViewport(
   };
   let isolated = false;
   let destination: string | undefined;
-  const picker = document.createElement("select");
-  const nodes = Array.from(svg.querySelectorAll<SVGGElement>("g.node[data-node]"));
+  const visible = (item: ToolbarSelection[number]) =>
+    controls !== "none" && selection.includes(item);
+  const nodes = visible("find")
+    ? Array.from(svg.querySelectorAll<SVGGElement>("g.node[data-node]"))
+    : [];
+  const picker = nodes.length ? document.createElement("select") : undefined;
   const choices = nodes.map((node) => {
     const id = node.dataset.node!;
     const label = node.querySelector("text")?.textContent?.trim() || id;
     return { node, option: new Option(label, id) };
   }).sort((a, b) => a.option.text.localeCompare(b.option.text));
   function fit() {
-    picker.value = "";
+    if (picker) picker.value = "";
     destination = undefined;
     maxScale = 8;
     if (isolated && frame()) return;
@@ -36,7 +43,7 @@ export function mountViewport(
     const root = svg.getBoundingClientRect();
     if (!root.width || !root.height) return false;
     const items = svg.querySelectorAll<SVGGraphicsElement>(
-      picker.value
+      picker?.value
         ? `g.node[data-node="${CSS.escape(picker.value)}"]`
         : "g.node.active, path.flowchart-link.active, g.edgeLabel.active, g[data-badge]",
     );
@@ -85,18 +92,20 @@ export function mountViewport(
   };
   const viewport = {
     show(isolate: boolean, target?: string) {
-      picker.replaceChildren(new Option("Find node", ""));
-      for (const { node, option } of choices) {
-        if (node.dataset.state !== "hidden") picker.add(option);
+      if (picker) {
+        picker.replaceChildren(new Option("Find node", ""));
+        for (const { node, option } of choices) {
+          if (node.dataset.state !== "hidden") picker.add(option);
+        }
+        picker.value = "";
       }
-      picker.value = "";
       isolated = isolate;
       destination = target;
       if (!target || !frame(target)) fit();
     },
   };
   new ResizeObserver(() => {
-    if (picker.value) frame(picker.value);
+    if (picker?.value) frame(picker.value);
     else if (isolated || destination) viewport.show(isolated, destination);
   }).observe(svg);
   function pan(dx: number, dy: number) {
@@ -214,12 +223,13 @@ export function mountViewport(
     event.stopPropagation();
   });
 
-  if (controls === "none") return viewport;
+  const showZoom = visible("zoom"), showFit = visible("fit");
+  if (!picker && !showZoom && !showFit) return viewport;
   const toolbar = document.createElement("div");
   toolbar.className = "viewport-tools";
   toolbar.setAttribute("role", "toolbar");
   toolbar.setAttribute("aria-label", "Diagram view");
-  if (nodes.length) {
+  if (picker) {
     picker.setAttribute("aria-label", "Find node");
     picker.onkeydown = (event) => event.stopPropagation();
     picker.onchange = () => {
@@ -228,6 +238,7 @@ export function mountViewport(
     };
     toolbar.append(picker);
   }
+  const buttons: HTMLButtonElement[] = [];
   function button(text: string, label: string, action: () => void) {
     const button = document.createElement("button");
     button.type = "button";
@@ -236,13 +247,11 @@ export function mountViewport(
     button.textContent = text;
     button.onclick = action;
     toolbar.append(button);
-    return button;
+    buttons.push(button);
   }
-  const buttons = [
-    button("−", "Zoom out", () => zoom(0.8)),
-    button("Fit", "Fit diagram", fit),
-    button("+", "Zoom in", () => zoom(1.25)),
-  ];
+  if (showZoom) button("−", "Zoom out", () => zoom(0.8));
+  if (showFit) button("Fit", "Fit diagram", fit);
+  if (showZoom) button("+", "Zoom in", () => zoom(1.25));
   for (const button of buttons) {
     button.tabIndex = button === buttons[0] ? 0 : -1;
     button.onfocus = () => {
@@ -251,7 +260,7 @@ export function mountViewport(
   }
   toolbar.onkeydown = (event) => {
     const index = buttons.indexOf(event.target as HTMLButtonElement);
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (index < 0 || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
     const delta = event.key === "ArrowLeft" ? -1 : 1;
     buttons[(index + delta + buttons.length) % buttons.length]!.focus();
     event.preventDefault();

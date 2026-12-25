@@ -1,6 +1,6 @@
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
-import { modes, themes, controls } from "../presentation";
+import { modes, themes, controls, parseToolbar } from "../presentation";
 import type { ViewerModel, Flow } from "../model";
 import type { Selection, Actions } from "../viewer";
 export interface ViewerHost {
@@ -40,7 +40,8 @@ export const dom: ViewerHost = {
     if (layout === "none") main.dataset.controls = "false";
     const canvas = document.querySelector<HTMLElement>(".canvas")!;
     const map = canvas.querySelector("svg")!;
-    const viewport = mountViewport(canvas, layout);
+    const toolbar = parseToolbar(settings.get("toolbar")) ?? opts.toolbar;
+    const viewport = mountViewport(canvas, layout, toolbar);
     const download = document.getElementById("download");
     if (download && source !== undefined)
       download.onclick = () => {
