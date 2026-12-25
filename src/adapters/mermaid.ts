@@ -18,7 +18,7 @@ interface MermaidApi {
   render(id: string, code: string): Promise<{ svg: string }>;
 }
 export const mermaid: DiagramRenderer = {
-  async render({ code, mode, cases, presentation }) {
+  async render({ code, mode, flows, presentation }) {
     const ids = new Set<string>();
     const locations: Graph["locations"] = Object.create(null);
     for (const [index, line] of code.split("\n").entries()) {
@@ -118,7 +118,7 @@ export const mermaid: DiagramRenderer = {
         mode === "snapshots"
           ? await snapshots(
               page,
-              plans(edges, cases, presentation ?? { all: true }),
+              plans(edges, flows, presentation ?? { all: true }),
             )
           : {};
       return {

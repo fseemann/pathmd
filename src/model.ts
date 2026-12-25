@@ -9,7 +9,7 @@ export interface Step {
   id: string;
   text: string;
 }
-export interface UseCase {
+export interface Flow {
   description?: string;
   slug: string;
   title: string;
@@ -25,13 +25,13 @@ export interface RenderedDiagram {
   images: Record<string, string>;
 }
 export interface DiagramModel extends RenderedDiagram {
-  cases: UseCase[];
+  flows: Flow[];
 }
 export interface ViewerModel {
-  cases: UseCase[];
+  flows: Flow[];
   edges: Edges;
   source?: string;
-  usecase?: string;
+  flow?: string;
   presentation?: PresentationOptions;
 }
 export type RenderMode = "validate" | "interactive" | "snapshots";
@@ -57,12 +57,19 @@ export interface Reference {
   line: number;
   column: number;
 }
-export interface NumberedItem {
-  heading: number;
-  list: number;
+export interface FlowStep {
   line: number;
+  column: number;
   edge?: string;
   text: string;
+}
+export interface FlowBlock {
+  marker: Span;
+  column: number;
+  title?: string;
+  description?: string;
+  malformed: boolean;
+  list?: Span & { steps: FlowStep[] };
 }
 export interface DocumentModel {
   source: string;
@@ -70,7 +77,7 @@ export interface DocumentModel {
   headings: Heading[];
   diagrams: DiagramBlock[];
   links: Reference[];
-  items: NumberedItem[];
+  flowBlocks: FlowBlock[];
 }
 export class SourceError extends Error {
   constructor(
@@ -83,47 +90,27 @@ export class SourceError extends Error {
     super(message);
   }
 }
-function scenarios(doc: DocumentModel) {
-  const cases: UseCase[] = [];
-  const lists = new Map<number, { hasEdge: boolean; missingLine?: number }>();
-  let previous = -1;
-  for (const item of doc.items) {
-    const title = doc.headings[item.heading]?.title;
-    if (!title) continue;
-    const list = lists.get(item.list) ?? { hasEdge: false };
-    lists.set(item.list, list);
-    if (item.edge !== undefined) list.hasEdge = true;
-    else list.missingLine ??= item.line;
-    if (list.hasEdge && list.missingLine)
-      throw new SourceError(
-        "P004",
-        `${title}: missing edge ID at line ${list.missingLine}`,
-        list.missingLine,
-      );
-    if (item.edge === undefined) continue;
-    if (previous !== item.heading) {
-      previous = item.heading;
-      const slug = title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-      if (!slug || slug === "overview" || cases.some((c) => c.slug === slug))
-        throw new SourceError(
-          "P003",
-          `invalid or duplicate use case: ${title}`,
-          doc.headings[item.heading].start + 1,
-        );
-      const { description } = doc.headings[item.heading];
-      cases.push({
-        slug,
-        title,
-        steps: [],
-        ...(description ? { description } : {}),
-      });
-    }
-    cases.at(-1)!.steps.push({ id: item.edge, text: item.text });
-  }
-  return cases;
+export function readFlows(blocks: FlowBlock[]): Flow[] {
+  const slugs = new Set<string>();
+  return blocks.map(({ marker, column, title, malformed, list, description }) => {
+    const error = (code: string, message: string) =>
+      new SourceError(code, message, marker.start + 1, column);
+    if (malformed)
+      throw error("P008", 'Malformed flow marker; expected <!-- paths:flow --> or <!-- paths:flow "Flow name" -->');
+    if (!title) throw error("P003", "Missing flow name; supply a name or a preceding heading");
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug || slug === "overview" || slugs.has(slug))
+      throw error("P003", `Invalid, reserved or duplicate flow slug: ${title}`);
+    slugs.add(slug);
+    if (!list)
+      throw error("P008", `${title}: expected a top-level ordered or unordered list immediately after the flow marker`);
+    const steps = list.steps.map(({ edge, text, line, column }) => {
+      if (!edge?.trim())
+        throw new SourceError("P004", `${title}: missing edge ID at line ${line}`, line, column);
+      return { id: edge, text };
+    });
+    return { slug, title, steps, ...(description ? { description } : {}) };
+  });
 }
 export async function readDiagram(
   doc: DocumentModel,
@@ -135,18 +122,18 @@ export async function readDiagram(
   const { diagrams } = doc;
   if (diagrams.length !== 1)
     throw new SourceError("P005", "Provide exactly one Mermaid flowchart");
-  const cases = scenarios(doc);
-  if (!cases.length && scope === "standalone")
+  const flows = readFlows(doc.flowBlocks);
+  if (!flows.length && scope === "standalone")
     throw new SourceError(
       "P005",
-      "Expected ## heading and numbered steps starting with `edgeId`",
+      "Expected a paths:flow marker and a list of steps starting with `edgeId`",
     );
   if (
-    presentation?.usecase !== undefined &&
-    presentation.usecase !== "overview"
+    presentation?.flow !== undefined &&
+    presentation.flow !== "overview"
   ) {
-    const selected = cases.find((c) => c.slug === presentation.usecase);
-    if (!selected) throw Error(`Unknown use case: ${presentation.usecase}`);
+    const selected = flows.find((c) => c.slug === presentation.flow);
+    if (!selected) throw Error(`Unknown flow: ${presentation.flow}`);
     if (presentation.step && presentation.step > selected.steps.length)
       throw Error(
         `Step out of range: ${presentation.step} (expected 1..${selected.steps.length})`,
@@ -154,7 +141,7 @@ export async function readDiagram(
   }
   const result = await renderer.render({
     code: diagrams[0].code,
-    cases,
+    flows,
     mode,
     presentation: {
       ...(presentation ?? { all: true }),
@@ -163,7 +150,7 @@ export async function readDiagram(
         "Architecture overview",
     },
   });
-  return { cases, ...result };
+  return { flows, ...result };
 }
 export async function compile(
   doc: DocumentModel,
@@ -173,9 +160,11 @@ export async function compile(
   presentation?: ExportOptions,
 ) {
   const result = await readDiagram(doc, renderer, mode, scope, presentation);
-  for (const c of result.cases)
-    for (const step of c.steps)
-      if (!Object.hasOwn(result.edges, step.id))
-        throw Error(`${c.title}: unknown edge ${step.id}`);
+  for (const [i, flow] of result.flows.entries())
+    for (const [j, step] of flow.steps.entries())
+      if (!Object.hasOwn(result.edges, step.id)) {
+        const { line, column } = doc.flowBlocks[i].list!.steps[j];
+        throw new SourceError("P001", `${flow.title}: unknown edge ${step.id}`, line, column);
+      }
   return result;
 }

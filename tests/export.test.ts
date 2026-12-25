@@ -40,6 +40,7 @@ flowchart LR
 
 ## Start
 
+<!-- paths:flow -->
 1. \`one\` Begin.
 `,
     );
@@ -49,7 +50,7 @@ flowchart LR
       out,
       "--format",
       format,
-      "--usecase",
+      "--flow",
       "start",
       "--mode",
       "isolate",
@@ -87,7 +88,7 @@ test("CLI rejects ambiguous presentation requests before publishing", async () =
   for (const args of [
     ["--step", "0"],
     ["--mode", "progress"],
-    ["--usecase", "place-order", "--step", "6"],
+    ["--flow", "place-order", "--step", "6"],
     ["--controls", "none"],
     ["--steps"],
     ["--theme", "bogus"],
@@ -99,7 +100,7 @@ test("CLI rejects ambiguous presentation requests before publishing", async () =
 }, 15000);
 test("real widget and standalone SVG share numbered progress, clicking a badge changes step", async () => {
   const args = [
-    "--usecase",
+    "--flow",
     "cancel-order",
     "--mode",
     "progress",
@@ -144,7 +145,7 @@ test("real widget and standalone SVG share numbered progress, clicking a badge c
     );
     await p.goto(
       url("widget.html") +
-        "?usecase=place-order&mode=isolate&theme=print&numbers=1",
+        "?flow=place-order&mode=isolate&theme=print&numbers=1",
     );
     await p.locator("[data-badge=capture]").waitFor();
     expect(await p.locator("path[data-id=refund]").isVisible()).toBe(false);

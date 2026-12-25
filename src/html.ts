@@ -6,22 +6,25 @@ export async function renderHtml(
   model: DiagramModel,
   viewer: ViewerAssets,
   widget: boolean,
-  usecase?: string,
+  flow?: string,
   presentation?: ViewerModel["presentation"],
 ) {
   const { source, diagrams } = doc;
-  const { cases, edges, svg } = model;
+  const { flows, edges, svg } = model;
   const panel = `<section><div id="tabs"></div><div class="layout"><div class="canvas">${svg}</div><aside></aside></div></section>`;
   const html = widget
     ? panel
     : `<header><b>⌘ &nbsp; PATHS</b> / Architecture wiki <button id="download">↓ Markdown</button></header>` +
-      doc.html({ embeds: new Map([[diagrams[0].slot, panel]]) });
+      doc.html({
+        embeds: new Map([[diagrams[0].slot, panel]]),
+        flowLinks: new Map(flows.map((f, i) => [doc.flowBlocks[i].list!.start, f.slug])),
+      });
   const data = JSON.stringify({
-    cases: cases.map(({ title, slug, steps }) => ({ title, slug, steps })),
+    flows: flows.map(({ title, slug, steps }) => ({ title, slug, steps })),
     presentation,
     edges,
     source: widget ? undefined : source,
-    usecase,
+    flow,
   } satisfies ViewerModel).replaceAll("<", "\\u003c");
   const title = widget ? "Paths diagram" : escapeHtml(doc.title);
   const { css, script } = await viewer.load();

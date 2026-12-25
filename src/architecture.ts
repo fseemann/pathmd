@@ -29,7 +29,7 @@ export interface Diagram {
   connections: [string, string][];
   edges: Edges;
   edgeCount: number;
-  cases: { slug: string; title: string; steps: Interaction[] }[];
+  flows: { slug: string; title: string; steps: Interaction[] }[];
 }
 export interface Architecture {
   documents: { path: string; title: string; output: string }[];
@@ -42,7 +42,6 @@ export interface Origin {
   definition: string;
   sourcePath: string;
   fenceLine: number;
-  offset: number;
 }
 export class InvalidWiki extends Error {
   constructor(public diagnostics: Diagnostic[]) {
@@ -59,7 +58,7 @@ export function summary(architecture: Architecture) {
   return {
     pages: documents.length,
     diagrams: diagrams.length,
-    useCases: diagrams.reduce((n, d) => n + d.cases.length, 0),
+    flows: diagrams.reduce((n, d) => n + d.flows.length, 0),
     edges: diagrams.reduce((n, d) => n + d.edgeCount, 0),
   };
 }
@@ -76,14 +75,14 @@ export function matchNode({ diagrams }: Architecture, node: string) {
         id: d.id,
         definition: d.definition,
         edges: Object.fromEntries(edges),
-        useCases: d.cases
+        flows: d.flows
           .filter((c) => c.steps.some((s) => ids.has(s.id)))
           .map((c) => c.slug),
       };
     });
 }
 export function diagramError(error: unknown, origin: Origin) {
-  const { sourcePath, fenceLine, path, offset } = origin;
+  const { sourcePath, fenceLine, path } = origin;
   if (error instanceof SourceError) {
     if (error.inDiagram)
       return diagnostic(
@@ -93,17 +92,7 @@ export function diagramError(error: unknown, origin: Origin) {
         fenceLine + error.line,
         error.column,
       );
-    const line = Math.max(1, error.line + offset);
-    return diagnostic(
-      error.code,
-      path,
-      error.message.replace(
-        /missing edge ID at line \d+/,
-        `missing edge ID at line ${line}`,
-      ),
-      line,
-      error.column,
-    );
+    return diagnostic(error.code, path, error.message, error.line, error.column);
   }
   const message = error instanceof Error ? error.message : String(error);
   const line = Number(
@@ -123,24 +112,14 @@ export function addDiagram(
   doc: DocumentModel,
   model: DiagramModel,
 ) {
-  const { path, line, definition, offset } = origin;
+  const { path, line, definition } = origin;
   const { edges, edgeCount } = model;
   const connections = model.graph?.connections ?? Object.values(edges);
   const nodes = model.graph?.nodes ?? [...new Set(connections.flat())];
-  const lines = doc.source.split(/\r?\n/);
-  const items = doc.items.filter(
-    (i) => i.edge !== undefined && doc.headings[i.heading]?.title,
-  );
-  let index = 0;
-  const cases = model.cases.map((c) => {
+  const flows = model.flows.map((c, index) => {
     let last: [string, string] | undefined;
     const steps = c.steps.map((step, i) => {
-      const item = items[index++];
-      const line = item.line + offset;
-      const column = Math.max(
-        1,
-        lines[item.line - 1].indexOf("`" + step.id + "`") + 2,
-      );
+      const { line, column } = doc.flowBlocks[index].list!.steps[i];
       const edge = Object.hasOwn(edges, step.id) ? edges[step.id] : undefined;
       if (!edge)
         diagnostics.push(
@@ -177,7 +156,7 @@ export function addDiagram(
     connections,
     edges,
     edgeCount,
-    cases,
+    flows,
   });
 }
 // Usage is aggregated only across explicit references to one source fence.
@@ -195,11 +174,11 @@ export function lint(
   for (const [id, instances] of groups) {
     const d = instances.find((x) => x.id === id);
     if (!d) continue;
-    const cases = instances.flatMap((x) => x.cases);
-    const used = new Set(cases.flatMap((c) => c.steps.map((s) => s.id)));
-    if (!cases.length)
+    const flows = instances.flatMap((x) => x.flows);
+    const used = new Set(flows.flatMap((c) => c.steps.map((s) => s.id)));
+    if (!flows.length)
       diagnostics.push(
-        diagnostic("P201", d.path, "No documented use cases", d.line),
+        diagnostic("P201", d.path, "No documented flows", d.line),
       );
     for (const edge of Object.keys(d.edges))
       if (!used.has(edge)) {
@@ -216,7 +195,7 @@ export function lint(
       }
     // No implicit global entry point. Follow directed connections from documented first calls.
     const reachable = new Set<string>();
-    for (const c of cases) {
+    for (const c of flows) {
       const first = c.steps[0]?.id;
       if (Object.hasOwn(d.edges, first)) reachable.add(d.edges[first][0]);
     }

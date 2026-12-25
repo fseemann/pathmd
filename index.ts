@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { inspect } from "./src/inspect";
-import { compile } from "./src/model";
+import { compile, SourceError } from "./src/model";
 import { options, usage } from "./src/options";
 import { staticFiles } from "./src/static";
 import { runtime, preview } from "./src/runtime";
@@ -19,7 +19,7 @@ async function main() {
     process.exitCode = exitCode;
     return;
   }
-  const { file, out, format, usecase, all, presentation } = options(args);
+  const { file, out, format, flow, all, presentation } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
@@ -31,7 +31,7 @@ async function main() {
     "standalone",
     presentation,
   );
-  const { cases, edgeCount } = model;
+  const { flows, edgeCount } = model;
   if (capture) {
     const files = staticFiles(
       doc,
@@ -39,7 +39,7 @@ async function main() {
       out,
       format,
       all,
-      usecase,
+      flow,
       presentation.steps,
     );
     await documents.writeFiles(files, file);
@@ -50,14 +50,15 @@ async function main() {
     new Map([
       [
         out,
-        await renderHtml(doc, model, viewer, widget, usecase, presentation),
+        await renderHtml(doc, model, viewer, widget, flow, presentation),
       ],
     ]),
     file,
   );
-  console.log(`${out}: ${cases.length} use cases, ${edgeCount} edges`);
+  console.log(`${out}: ${flows.length} flows, ${edgeCount} edges`);
 }
 main().catch((e) => {
-  console.error(`paths: ${e.message}`);
+  const location = e instanceof SourceError && !e.inDiagram ? `line ${e.line}, column ${e.column}: ` : "";
+  console.error(`paths: ${location}${e.message}`);
   process.exitCode = 1;
 });

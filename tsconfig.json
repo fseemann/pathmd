@@ -1,1 +1,1 @@
-{"compilerOptions":{"lib":["ESNext","DOM","DOM.Iterable"],"target":"ESNext","module":"Preserve","jsx":"react-jsx","strict":true,"skipLibCheck":true,"noEmit":true,"types":["bun"]}}
+{"compilerOptions":{"lib":["ESNext","DOM","DOM.Iterable"],"target":"ESNext","module":"Preserve","jsx":"react-jsx","strict":true,"skipLibCheck":true,"noEmit":true,"types":["bun"]},"exclude":["node_modules","out","dist","public"]}

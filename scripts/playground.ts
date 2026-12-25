@@ -11,7 +11,7 @@ function cli(...args: string[]) {
 }
 const example = "demo/orders.md";
 const source = await documents.read(example);
-const { cases } = await compile(markdown.parse(source), diagrams, "validate");
+const { flows } = await compile(markdown.parse(source), diagrams, "validate");
 await write(dir + "orders.md", source);
 await write(dir + "invalid.md", source.replace("`refund`", "`unknownRefund`"));
 const inspection = cli("inspect", example, "--format", "json");
@@ -48,13 +48,13 @@ for (const [format, out] of [
 ])
   cli("render", example, "--format", format, "-o", dir + out);
 cli("render", example, "--format", "svg", "--all", "-o", dir + "all");
-for (const slug of ["overview", ...cases.map((c) => c.slug)])
+for (const slug of ["overview", ...flows.map((c) => c.slug)])
   cli(
     "render",
     example,
     "--format",
     "svg",
-    "--usecase",
+    "--flow",
     slug,
     "-o",
     dir + slug + ".svg",
@@ -87,6 +87,6 @@ await write(
 );
 await write(
   dir + "index.html",
-  playground.page({ cases, ok, error, wiki, source, inspection, diagnostics }),
+  playground.page({ flows, ok, error, wiki, source, inspection, diagnostics }),
 );
 console.log(`Built ${dir}index.html`);

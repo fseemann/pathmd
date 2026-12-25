@@ -18,7 +18,7 @@ try {
   });
   const titles = new Set<string>();
   let diagrams = 0,
-    scenarios = 0;
+    flows = 0;
   for (const file of files) {
     const url = new URL(file.replace(/\.md$/, ".html"), base);
     await p.goto(url.href);
@@ -33,12 +33,12 @@ try {
         await buttons.nth(i).click();
         await frame.locator("button[data-edge]").first().click();
         await frame.locator("path.active").waitFor({ state: "attached" });
-        scenarios++;
+        flows++;
       }
     }
   }
   assert.equal(titles.size, files.length);
-  assert.ok(diagrams >= 13 && scenarios >= 14);
+  assert.ok(diagrams >= 13 && flows >= 14);
   await p.goto(base);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.locator("aside button").click();
@@ -48,7 +48,7 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   assert.deepEqual(errors, []);
-  console.log({ base, pages: titles.size, diagrams, scenarios, errors });
+  console.log({ base, pages: titles.size, diagrams, flows, errors });
 } finally {
   await b.close();
 }

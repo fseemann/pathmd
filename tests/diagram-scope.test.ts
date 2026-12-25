@@ -6,8 +6,8 @@ import { pathToFileURL } from "node:url";
 import type { FrameLocator } from "playwright";
 import { launch } from "./browser";
 
-// Both diagrams deliberately reuse two IDs and a scenario title. The same
-// scenario slug must select different edges and endpoints in the two graphs.
+// Both diagrams deliberately reuse two IDs and a flow title. The same
+// flow slug must select different edges and endpoints in the two graphs.
 const source = [
   "# Order platform",
   "",
@@ -20,11 +20,13 @@ const source = [
   "",
   "## Place order",
   "",
+  "<!-- paths:flow -->",
   "1. `submit` Submit the order.",
   "2. `process` Capture payment.",
   "",
   "## Retry",
   "",
+  "<!-- paths:flow -->",
   "1. `submit` Resubmit the order.",
   "",
   "```mermaid",
@@ -36,11 +38,13 @@ const source = [
   "",
   "## Dispatch order",
   "",
+  "<!-- paths:flow -->",
   "1. `submit` Submit the shipment.",
   "2. `process` Notify the carrier.",
   "",
   "## Retry",
   "",
+  "<!-- paths:flow -->",
   "1. `process` Retry the carrier notification.",
 ].join("\n");
 const root = mkdtempSync(join(tmpdir(), "paths-scope-"));
@@ -134,7 +138,7 @@ test("standalone widgets resolve the same URL slug against their own diagrams", 
       ["index", "submit", "Resubmit the order."],
       ["index-2", "process", "Retry the carrier notification."],
     ]) {
-      await page.goto(url(`widgets/${file}.html`) + "?usecase=retry");
+      await page.goto(url(`widgets/${file}.html`) + "?flow=retry");
       await page.locator("button[data-edge]").first().waitFor();
       expect(await page.locator("button[data-edge]").innerText()).toContain(
         description,
@@ -148,7 +152,7 @@ test("standalone widgets resolve the same URL slug against their own diagrams", 
   }
 }, 20000);
 
-test("GitHub Markdown links each scenario to its own SVG, including both retry.svg files", async () => {
+test("GitHub Markdown links each flow to its own SVG, including both retry.svg files", async () => {
   build("github-markdown");
   const markdown = await Bun.file(
     join(root, "github-markdown/index.md"),
@@ -201,17 +205,17 @@ test("GitHub Markdown links each scenario to its own SVG, including both retry.s
   }
 }, 20000);
 
-for (const [scenario, foreign] of [
+for (const [flow, foreign] of [
   ["Place order", "label"],
   ["Dispatch order", "cancel"],
 ]) {
-  test(`${scenario} cannot resolve ${foreign} from the other diagram`, async () => {
+  test(`${flow} cannot resolve ${foreign} from the other diagram`, async () => {
     const bad = join(root, foreign);
     await Bun.write(
       join(bad, "invalid.md"),
       source.replace(
-        `## ${scenario}\n\n1. \`submit\``,
-        `## ${scenario}\n\n1. \`${foreign}\``,
+        `## ${flow}\n\n<!-- paths:flow -->\n1. \`submit\``,
+        `## ${flow}\n\n<!-- paths:flow -->\n1. \`${foreign}\``,
       ),
     );
     for (const args of [
@@ -221,7 +225,7 @@ for (const [scenario, foreign] of [
       const r = cli(...args);
       expect(r.exitCode).toBe(1);
       expect(r.stderr.toString()).toContain(
-        `invalid.md: ${scenario}: unknown edge ${foreign}`,
+        `invalid.md: ${flow}: unknown edge ${foreign}`,
       );
     }
   }, 20000);

@@ -26,10 +26,11 @@ const graph = [
 const flow = [
   "# Buy",
   "",
+  "### Checkout",
+  "",
   "[System architecture](map.md)",
   "",
-  "## Checkout",
-  "",
+  "<!-- paths:flow -->",
   "1. `authorize` Pay",
   "2. `save` Store",
 ].join("\n");
@@ -40,11 +41,11 @@ test("inspect tracks shared definitions, separate identical IDs and scoped node 
   await Bun.write(
     root + "/local.md",
     graph.replace("A authorize", "X authorize") +
-      "\n\n## Checkout\n\n1. `authorize` Other",
+      "\n\n## Checkout\n\n<!-- paths:flow -->\n1. `authorize` Other",
   );
   const result = json(0, "inspect", root);
   expect(result.version).toBe(1);
-  expect(result.summary).toMatchObject({ pages: 3, diagrams: 3, useCases: 2 });
+  expect(result.summary).toMatchObject({ pages: 3, diagrams: 3, flows: 2 });
   expect(result.architecture.dependencies).toContainEqual({
     from: "buy.md",
     to: "map.md",
@@ -56,7 +57,7 @@ test("inspect tracks shared definitions, separate identical IDs and scoped node 
   expect(local.definition).not.toEqual(map.id);
   expect(buy.edges.authorize).toEqual(["A", "B"]);
   expect(local.edges.authorize).toEqual(["X", "B"]);
-  expect(buy.cases[0].steps[0].line).toBe(7);
+  expect(buy.flows[0]).toMatchObject({ slug: "checkout", steps: [{ line: 8, column: 5 }, { line: 9, column: 5 }] });
   expect(JSON.stringify(result)).not.toContain("<svg");
   expect(
     json(0, "inspect", root, "--node", "X").matches.map(
@@ -82,7 +83,7 @@ test("collects independent diagnostics with original locations, suggestions and 
       code: "P001",
       severity: "error",
       path: "buy.md",
-      line: 7,
+      line: 8,
       column: 5,
       suggestion: "authorize",
     }),
@@ -92,7 +93,7 @@ test("collects independent diagnostics with original locations, suggestions and 
       .filter((d: { severity: string }) => d.severity === "error")
       .map((d: { line: number }) => d.line)
       .sort(),
-  ).toEqual([3, 5, 7, 8]);
+  ).toEqual([3, 5, 8, 9]);
 }, 15000);
 test("only standalone validation rejects multiple diagrams", async () => {
   const root = dir + "/multiple";
@@ -106,7 +107,7 @@ test("only standalone validation rejects multiple diagrams", async () => {
 }, 15000);
 test("strict promotes warnings but not info; warnings can be disabled", async () => {
   const file = dir + "/flow.md";
-  await Bun.write(file, graph + "\n\n## Buy\n\n1. `authorize` Pay");
+  await Bun.write(file, graph + "\n\n## Buy\n\n<!-- paths:flow -->\n1. `authorize` Pay");
   expect(json(0, "validate", file).diagnostics).toContainEqual(
     expect.objectContaining({ code: "P101", line: 4 }),
   );
@@ -120,7 +121,7 @@ test("flags unreachable and disconnected interactions, reports malformed files w
   await Bun.write(
     root + "/graph.md",
     graph.replace("B save", "X save") +
-      "\n\n## Pay\n\n1. `authorize` Go\n2. `save` Store",
+      "\n\n## Pay\n\n<!-- paths:flow -->\n1. `authorize` Go\n2. `save` Store",
   );
   await Bun.write(root + "/broken.md", graph.replace("save@", "authorize@"));
   await Bun.write(root + "/plain.md", graph);

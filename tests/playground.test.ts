@@ -24,7 +24,7 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     await p.goto(url);
     const frame = p.frameLocator("iframe");
     await frame.locator("#tabs button").first().waitFor();
-    await p.selectOption("#scenario", "cancel-order");
+    await p.selectOption("#flow", "cancel-order");
     await p.selectOption("#step", "4");
     await frame
       .locator("path.active[data-id=refund]")
@@ -40,7 +40,7 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     await p.click("[data-mode=html]");
     await frame.locator("h1").waitFor();
     await p.click("[data-mode=svg]");
-    await p.selectOption("#scenario", "track-shipment");
+    await p.selectOption("#flow", "track-shipment");
     await p.waitForSelector('img[src*="track-shipment.svg"]');
     await p.selectOption("#preset", "documented");
     await p.selectOption("#theme", "print");
@@ -63,7 +63,7 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     expect(await p.locator("main").innerText()).toContain("unknown edge");
     await p.click("[data-mode=inspect]");
     const model = JSON.parse(await p.locator("#output pre").innerText());
-    expect(model.summary.useCases).toBe(3);
+    expect(model.summary.flows).toBe(3);
     await p.click("[data-mode=diagnostics]");
     const report = JSON.parse(await p.locator("#output pre").innerText());
     expect(report.valid).toBe(false);

@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative } from "node:path";
 import type { Services, SiteWriter, ParsedDocument } from "./ports";
-import { readDiagram, type Graph } from "./model";
+import { readDiagram, readFlows, SourceError, type Graph } from "./model";
 import {
   addDiagram,
   diagramError,
@@ -156,17 +156,28 @@ export async function buildWiki(
         blocks.sort(
           (a, b) => a.at - b.at || Number(b.shared) - Number(a.shared),
         );
+        const first = blocks[0]?.at ?? lines.length;
+        for (const flow of doc.flowBlocks) {
+          if (flow.marker.start >= first) break;
+          try {
+            readFlows([flow]);
+            diagnostics.push(diagnostic("P005", path, "Flow has no preceding diagram or architecture reference", flow.marker.start + 1, flow.column));
+          } catch (error) {
+            if (!(error instanceof SourceError)) throw error;
+            diagnostics.push(diagnostic(error.code, path, error.message, error.line, error.column));
+          }
+        }
         const embeds = new Map<number, string>();
         const chunks: string[] = [
-          lines.slice(0, blocks[0]?.at ?? lines.length).join("\n"),
+          lines.slice(0, first).join("\n"),
         ];
         for (const [i, block] of blocks.entries()) {
           const end = blocks[i + 1]?.at ?? lines.length;
-          const body = lines.slice(block.at, end).join("\n");
-          const fragment = block.shared
-            ? "```mermaid\n" + block.diagram.code + "```\n\n" + body
-            : body;
-          const parsed = markdown.parse(fragment);
+          const parsed = {
+            ...doc,
+            diagrams: [block.diagram],
+            flowBlocks: doc.flowBlocks.filter(({ marker }) => marker.start >= block.at && marker.start < end),
+          };
           const fenceLine = block.diagram.start + 1;
           const origin = {
             path,
@@ -174,9 +185,6 @@ export async function buildWiki(
             sourcePath: block.sourcePath,
             fenceLine,
             definition: `${block.sourcePath}#L${fenceLine}`,
-            offset:
-              block.at -
-              (block.shared ? block.diagram.code.split("\n").length + 2 : 0),
           };
           let model;
           try {
@@ -204,7 +212,7 @@ export async function buildWiki(
             const folder = stem + "-assets";
             for (const [key, svg] of Object.entries(model.images))
               await site.write(join(folder, key + ".svg"), svg);
-            chunks.push(wiki(parsed, model, basename(folder)));
+            chunks.push(wiki(parsed, model, basename(folder), { start: block.at, end }, block.shared));
             continue;
           }
           const widget =
@@ -216,7 +224,7 @@ export async function buildWiki(
           const rel = url(relative(dirname(htmlPath(path)), widget));
           embeds.set(
             block.slot,
-            `<div class="chart"><a target="_blank" rel="noopener" href="${esc(rel)}">Open diagram ↗</a><iframe title="${esc(pageTitle)} diagram ${i + 1}" src="${esc(rel)}" height="${model.cases.length ? Math.max(560, 200 + Math.max(...model.cases.map((c) => c.steps.length)) * 82) : 400}"></iframe></div>`,
+            `<div class="chart"><a target="_blank" rel="noopener" href="${esc(rel)}">Open diagram ↗</a><iframe title="${esc(pageTitle)} diagram ${i + 1}" src="${esc(rel)}" height="${model.flows.length ? Math.max(560, 200 + Math.max(...model.flows.map((c) => c.steps.length)) * 82) : 400}"></iframe></div>`,
           );
         }
         if (!site || format === "widgets") continue;

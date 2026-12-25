@@ -20,6 +20,7 @@ flowchart LR
 
 ## Buy and deliver
 
+<!-- paths:flow -->
 1. `submit` Accept the basket and give the shopper an order number.
 2. `hold` Reserve the units before charging the customer.
 3. `charge` Record the payment reference on the order.
@@ -28,6 +29,7 @@ flowchart LR
 
 ## Return a parcel
 
+<!-- paths:flow -->
 1. `returnItem` Check which lines are eligible for a return.
 2. `credit` Refund the inspected items against the original charge.
 3. `restock` Return only sellable units to available stock.

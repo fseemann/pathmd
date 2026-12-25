@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { present, plans } from "../src/presentation";
 import type { Edges } from "../src/model";
 const edges: Edges = { go: ["A", "B"], save: ["B", "C"], skip: ["B", "D"] };
-const scenario = {
+const flow = {
   slug: "retry",
   title: "Retry",
   steps: [
@@ -13,10 +13,10 @@ const scenario = {
   ],
 };
 test("numbering preserves repetitions, progress gives the current interaction precedence", () => {
-  const p = present(edges, scenario, { numbers: true });
+  const p = present(edges, flow, { numbers: true });
   expect(p.badges.map((b) => b.numbers)).toEqual([[1, 3], [2]]);
   expect(p.edges.skip).toBe("dimmed");
-  const progress = present(edges, scenario, {
+  const progress = present(edges, flow, {
     mode: "progress",
     step: 3,
     numbers: true,
@@ -30,22 +30,22 @@ test("numbering preserves repetitions, progress gives the current interaction pr
     "completed",
     "active",
   ]);
-  const step = present(edges, scenario, {
+  const step = present(edges, flow, {
     mode: "step",
     step: 3,
     numbers: true,
   });
   expect(step.badges.map((b) => b.numbers)).toEqual([[3]]);
   expect(step.edges.save).toBe("dimmed");
-  expect(present(edges, scenario, { mode: "isolate" }).nodes.D).toBe("hidden");
+  expect(present(edges, flow, { mode: "isolate" }).nodes.D).toBe("hidden");
   expect(present(edges, undefined, {}).fallback).toBe("default");
 });
 test("plan single frames on demand and deterministic names for repeated interactions", () => {
   expect(
-    Object.keys(plans(edges, [scenario], { usecase: "retry", step: 2 })),
+    Object.keys(plans(edges, [flow], { flow: "retry", step: 2 })),
   ).toEqual(["retry"]);
   expect(
-    Object.keys(plans(edges, [scenario], { steps: true, all: true })),
+    Object.keys(plans(edges, [flow], { steps: true, all: true })),
   ).toEqual([
     "overview",
     "retry/overview",
@@ -57,7 +57,7 @@ test("plan single frames on demand and deterministic names for repeated interact
 test("viewer cycles repeated edge calls without losing the original step numbers", () => {
   const states: Selection[] = [];
   const actions = startViewer(
-    { cases: [scenario], edges, presentation: { numbers: true } },
+    { flows: [flow], edges, presentation: { numbers: true } },
     { render: (s) => states.push(s) },
   );
   actions.interaction("go");

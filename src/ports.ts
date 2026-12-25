@@ -1,6 +1,6 @@
 import type {
   DocumentModel,
-  UseCase,
+  Flow,
   RenderedDiagram,
   RenderMode,
 } from "./model";
@@ -9,6 +9,7 @@ export interface MarkupOptions {
   embeds?: ReadonlyMap<number, string>;
   links?: ReadonlyMap<number, string>;
   anchors?: boolean;
+  flowLinks?: ReadonlyMap<number, string>;
 }
 export interface ParsedDocument extends DocumentModel {
   html(options?: MarkupOptions): string;
@@ -19,7 +20,7 @@ export interface Markdown {
 export interface DiagramRenderer {
   render(input: {
     code: string;
-    cases: UseCase[];
+    flows: Flow[];
     mode: RenderMode;
     presentation?: ExportOptions;
   }): Promise<RenderedDiagram>;
@@ -63,7 +64,7 @@ export interface DocumentStore {
 export interface Playground {
   preview(markdown: string): string;
   page(model: {
-    cases: UseCase[];
+    flows: Flow[];
     inspection: string;
     diagnostics: string;
     ok: string;

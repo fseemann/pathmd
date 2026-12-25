@@ -1,4 +1,4 @@
-import type { DiagramModel, DocumentModel } from "./model";
+import type { DiagramModel, DocumentModel, Span } from "./model";
 import { join, dirname, basename } from "node:path";
 import { escapeHtml } from "./escape";
 export function staticFiles(
@@ -35,31 +35,34 @@ export function staticFiles(
   return files;
 }
 export function wiki(
-  { source, headings, diagrams }: DocumentModel,
-  { cases }: DiagramModel,
+  { source, flowBlocks, diagrams }: DocumentModel,
+  { flows }: DiagramModel,
   folder: string,
+  range?: Span,
+  shared = false,
 ) {
   const lines = source.split(/\r?\n/);
-  const { start, end } = diagrams[0];
+  const { start, end } = range ?? { start: 0, end: lines.length };
   const image = (slug: string) =>
     `![${slug}](${encodeURIComponent(folder).replaceAll("(", "%28").replaceAll(")", "%29")}/${slug}.svg)`;
-  lines[start] = image("overview");
-  lines.fill("", start + 1, end);
-  const inserts = new Map<number, string>();
-  for (const [i, heading] of headings.entries()) {
-    if (heading.level !== 2) continue;
-    const c = cases.find((c) => c.title === heading.title);
-    if (!c) continue;
-    const stop =
-      headings.slice(i + 1).find((h) => h.level <= 2)?.start ?? lines.length;
-    const { start: a, end: b } = heading;
-    lines[a] =
-      `<details>\n<summary>${escapeHtml(c.title)}</summary>\n\n${image(c.slug)}\n`;
-    lines.fill("", a + 1, b);
-    inserts.set(stop, "\n</details>\n");
+  const edits: { span: Span; text: string[] }[] = [];
+  if (!shared) edits.push({ span: diagrams[0], text: ["", image("overview"), ""] });
+  for (const [i, flow] of flows.entries()) {
+    const { marker, list } = flowBlocks[i];
+    edits.push({ span: marker, text: [] });
+    edits.push({
+      span: list!,
+      text: [
+        "", "<details>", `<summary>${escapeHtml(flow.title)}</summary>`, "",
+        image(flow.slug), "", ...lines.slice(list!.start, list!.end), "", "</details>", "",
+      ],
+    });
   }
-  lines.push("");
-  return lines
-    .flatMap((line, i) => (inserts.has(i) ? [inserts.get(i), line] : [line]))
-    .join("\n");
+  const output = shared ? [image("overview"), ""] : [];
+  let at = start;
+  for (const { span, text } of edits.sort((a, b) => a.span.start - b.span.start)) {
+    output.push(...lines.slice(at, span.start), ...text);
+    at = span.end;
+  }
+  return output.concat(lines.slice(at, end)).join("\n");
 }

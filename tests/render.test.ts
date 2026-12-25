@@ -26,7 +26,7 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
     input,
     "--format",
     "widget",
-    "--usecase",
+    "--flow",
     "track-shipment",
     "-o",
     file,
@@ -43,7 +43,7 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
       state: "attached",
     });
     expect(await p.locator("header,h1,h2").count()).toBe(0);
-    await p.goto("file://" + file + "?usecase=cancel-order&step=4");
+    await p.goto("file://" + file + "?flow=cancel-order&step=4");
     await p.waitForSelector("path.active[data-id=refund]", {
       state: "attached",
     });
@@ -52,13 +52,13 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
     await p.waitForSelector("path.active[data-id=release]", {
       state: "attached",
     });
-    await p.goto("file://" + file + "?usecase=overview");
+    await p.goto("file://" + file + "?flow=overview");
     await p.waitForSelector("#tabs button");
     expect(await p.locator("path.active").count()).toBe(0);
     await p.goto(
       "file://" +
         file +
-        "?theme=dark&mode=compact&controls=false&usecase=place-order&step=99",
+        "?theme=dark&mode=compact&controls=false&flow=place-order&step=99",
     );
     await p.waitForSelector("path.active[data-id=capture]", {
       state: "attached",

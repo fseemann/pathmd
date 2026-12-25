@@ -1,28 +1,111 @@
 export function mountViewport(
   canvas: HTMLElement,
   controls: "full" | "compact" | "none",
-): void {
+) {
   const svg = canvas.querySelector("svg");
   if (!svg) return;
 
   let scale = 1;
+  let maxScale = 8;
   let x = 0;
   let y = 0;
   const render = () => {
     svg.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   };
+  let isolated = false;
+  let destination: string | undefined;
+  const picker = document.createElement("select");
+  const nodes = Array.from(svg.querySelectorAll<SVGGElement>("g.node[data-node]"));
+  const choices = nodes.map((node) => {
+    const id = node.dataset.node!;
+    const label = node.querySelector("text")?.textContent?.trim() || id;
+    return { node, option: new Option(label, id) };
+  }).sort((a, b) => a.option.text.localeCompare(b.option.text));
   function fit() {
+    picker.value = "";
+    destination = undefined;
+    maxScale = 8;
+    if (isolated && frame()) return;
     scale = 1;
     x = y = 0;
     render();
   }
+  // Screen bounds include nested Mermaid transforms and viewBox letterboxing.
+  // Measure relative to the transformed center to cancel the previous camera.
+  const frame = (target?: string) => {
+    const root = svg.getBoundingClientRect();
+    if (!root.width || !root.height) return false;
+    const items = svg.querySelectorAll<SVGGraphicsElement>(
+      picker.value
+        ? `g.node[data-node="${CSS.escape(picker.value)}"]`
+        : "g.node.active, path.flowchart-link.active, g.edgeLabel.active, g[data-badge]",
+    );
+    const boxes = Array.from(items, (el) => el.getBoundingClientRect()).filter(
+      (b) => b.width || b.height,
+    );
+    if (!boxes.length) return false;
+    const left = Math.min(...boxes.map((b) => b.left));
+    const right = Math.max(...boxes.map((b) => b.right));
+    const top = Math.min(...boxes.map((b) => b.top));
+    const bottom = Math.max(...boxes.map((b) => b.bottom));
+    let cx = (left + right) / 2;
+    let cy = (top + bottom) / 2;
+    // Path rectangles exclude strokes and marker tips. Reserve 10 SVG units.
+    const margin = 10 * svg.getScreenCTM()!.a;
+    let factor = Math.min(
+      root.width / scale / (right - left + 2 * margin),
+      root.height / scale / (bottom - top + 2 * margin),
+    );
+    if (target) {
+      const node = svg.querySelector<SVGGElement>(
+        `g.node[data-node="${CSS.escape(target)}"]`,
+      );
+      const text = node?.querySelector("text");
+      if (node && text) {
+        const size =
+          parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM()!.a;
+        if (size > 0) {
+          if (factor * size < 15) {
+            // A long call cannot fit legibly: land on its receiving node.
+            const box = node.getBoundingClientRect();
+            cx = box.left + box.width / 2;
+            cy = box.top + box.height / 2;
+          }
+          factor = Math.max(15 / size, Math.min(20 / size, factor));
+        }
+      }
+    }
+    x = (root.left + root.width / 2 - cx) * factor;
+    y = (root.top + root.height / 2 - cy) * factor;
+    scale *= factor;
+    // Keep zoom-in usable even when automatic detail exceeds the map limit.
+    maxScale = Math.max(8, scale * 2);
+    render();
+    return true;
+  };
+  const viewport = {
+    show(isolate: boolean, target?: string) {
+      picker.replaceChildren(new Option("Find node", ""));
+      for (const { node, option } of choices) {
+        if (node.dataset.state !== "hidden") picker.add(option);
+      }
+      picker.value = "";
+      isolated = isolate;
+      destination = target;
+      if (!target || !frame(target)) fit();
+    },
+  };
+  new ResizeObserver(() => {
+    if (picker.value) frame(picker.value);
+    else if (isolated || destination) viewport.show(isolated, destination);
+  }).observe(svg);
   function pan(dx: number, dy: number) {
     x += dx;
     y += dy;
     render();
   }
   function zoom(factor: number, dx = -x, dy = -y) {
-    const next = Math.max(0.5, Math.min(8, scale * factor));
+    const next = Math.max(0.5, Math.min(maxScale, scale * factor));
     const shift = 1 - next / scale;
     scale = next;
     pan(dx * shift, dy * shift);
@@ -131,11 +214,20 @@ export function mountViewport(
     event.stopPropagation();
   });
 
-  if (controls === "none") return;
+  if (controls === "none") return viewport;
   const toolbar = document.createElement("div");
   toolbar.className = "viewport-tools";
   toolbar.setAttribute("role", "toolbar");
   toolbar.setAttribute("aria-label", "Diagram view");
+  if (nodes.length) {
+    picker.setAttribute("aria-label", "Find node");
+    picker.onkeydown = (event) => event.stopPropagation();
+    picker.onchange = () => {
+      if (picker.value) frame(picker.value);
+      else fit();
+    };
+    toolbar.append(picker);
+  }
   function button(text: string, label: string, action: () => void) {
     const button = document.createElement("button");
     button.type = "button";
@@ -166,4 +258,5 @@ export function mountViewport(
     event.stopPropagation();
   };
   canvas.append(toolbar);
+  return viewport;
 }

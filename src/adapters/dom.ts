@@ -1,18 +1,18 @@
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
 import { modes, themes, controls } from "../presentation";
-import type { ViewerModel, UseCase } from "../model";
+import type { ViewerModel, Flow } from "../model";
 import type { Selection, Actions } from "../viewer";
 export interface ViewerHost {
   read(): ViewerModel;
   configure(model: ViewerModel): {
     tabs: HTMLElement;
     sidebar: HTMLElement;
+    highlight(selection: Selection): void;
     slug?: string;
     step: number;
   };
-  highlight(selection: Selection): void;
-  bind(cases: UseCase[], actions: Actions): void;
+  bind(flows: Flow[], actions: Actions): void;
 }
 export const dom: ViewerHost = {
   read: () => JSON.parse(document.getElementById("model")!.textContent!),
@@ -38,7 +38,9 @@ export const dom: ViewerHost = {
     if (layout === "compact" || settings.get("mode") === "compact")
       main.dataset.mode = "compact";
     if (layout === "none") main.dataset.controls = "false";
-    mountViewport(document.querySelector<HTMLElement>(".canvas")!, layout);
+    const canvas = document.querySelector<HTMLElement>(".canvas")!;
+    const map = canvas.querySelector("svg")!;
+    const viewport = mountViewport(canvas, layout);
     const download = document.getElementById("download");
     if (download && source !== undefined)
       download.onclick = () => {
@@ -53,31 +55,35 @@ export const dom: ViewerHost = {
     return {
       tabs: document.getElementById("tabs")!,
       sidebar: document.querySelector("aside")!,
+      highlight({ flow, presentation, step }) {
+        const data = document.documentElement.dataset;
+        if (data.pathsPreview !== undefined) {
+          data.previewFlow = flow?.slug ?? "";
+          data.previewStep = String(step + 1);
+        }
+        paint(map, presentation);
+        map.setAttribute("role", "img");
+        map.setAttribute("aria-label", presentation.title);
+        for (const badge of map.querySelectorAll<SVGElement>("[data-badge]"))
+          badge.style.cursor = "pointer";
+        const call = flow?.steps[step];
+        viewport?.show(
+          presentation.fallback === "hidden",
+          call && model.edges[call.id]?.[1],
+        );
+      },
       slug:
-        document.documentElement.dataset.previewCase ??
-        settings.get("usecase") ??
+        document.documentElement.dataset.previewFlow ??
+        settings.get("flow") ??
         undefined,
       step: Number(
         document.documentElement.dataset.previewStep ??
           settings.get("step") ??
-          (settings.has("usecase") ? 0 : (opts.step ?? 0)),
+          (settings.has("flow") ? 0 : (opts.step ?? 0)),
       ),
     };
   },
-  highlight({ scenario, presentation, step }) {
-    const data = document.documentElement.dataset;
-    if (data.pathsPreview !== undefined) {
-      data.previewCase = scenario?.slug ?? "";
-      data.previewStep = String(step + 1);
-    }
-    const map = document.querySelector<SVGSVGElement>("svg")!;
-    paint(map, presentation);
-    map.setAttribute("role", "img");
-    map.setAttribute("aria-label", presentation.title);
-    for (const badge of map.querySelectorAll<SVGElement>("[data-badge]"))
-      badge.style.cursor = "pointer";
-  },
-  bind(cases, { move, select, choose, interaction }) {
+  bind(flows, { move, select, choose, interaction }) {
     document
       .querySelector(".canvas svg")!
       .addEventListener("click", (event) => {
@@ -93,16 +99,13 @@ export const dom: ViewerHost = {
       if (e.key === "Escape") select(-1);
     };
     window.addEventListener("keydown", key);
-    for (const h of document.querySelectorAll("h2")) {
-      const i = cases.findIndex((c) => c.title === h.textContent);
+    for (const link of document.querySelectorAll<HTMLButtonElement>("button.show-flow")) {
+      const i = flows.findIndex((flow) => flow.slug === link.dataset.flow);
       if (i < 0) continue;
-      const link = document.createElement("button");
-      link.textContent = "Show path ↑";
       link.onclick = () => {
         choose(i);
         document.querySelector("section")!.scrollIntoView();
       };
-      h.append(link);
     }
   },
 };

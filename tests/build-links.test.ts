@@ -31,6 +31,7 @@ test("a shared diagram immediately before a fence renders first and once", async
       "",
       "## Local flow",
       "",
+      "<!-- paths:flow -->",
       "1. `local` Follow the local edge.",
     ].join("\n"),
   });

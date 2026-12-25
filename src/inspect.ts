@@ -71,11 +71,11 @@ export async function inspect(args: string[], services: Services) {
     const rows = matches
       ? matches.map(
           (m) =>
-            `${m.id}  ${Object.keys(m.edges).join(", ")}  [${m.useCases.join(", ")}]`,
+            `${m.id}  ${Object.keys(m.edges).join(", ")}  [${m.flows.join(", ")}]`,
         )
       : architecture.diagrams.map(
           (d) =>
-            `${d.id}${d.definition !== d.id ? " → " + d.definition : ""}  ${d.nodes.length} nodes, ${d.edgeCount} edges  [${d.cases.map((c) => c.title).join(", ")}]`,
+            `${d.id}${d.definition !== d.id ? " → " + d.definition : ""}  ${d.nodes.length} nodes, ${d.edgeCount} edges  [${d.flows.map((c) => c.title).join(", ")}]`,
         );
     result.stdout = [
       result.stdout,

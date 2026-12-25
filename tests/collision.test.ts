@@ -18,6 +18,7 @@ flowchart LR
 \`\`\`
 
 ## Example path
+<!-- paths:flow -->
 1. \`model\` Load
 2. \`download\` Save
 `);

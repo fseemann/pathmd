@@ -21,7 +21,7 @@ export function previewClient(revision: number, generation: number) {
   }
   const saved = owner.history.state?.pathsSelections?.[key(document)];
   if (saved) {
-    data.previewCase = saved.slug;
+    data.previewFlow = saved.slug;
     data.previewStep = saved.step;
   }
   if (embedded) return;
@@ -32,11 +32,11 @@ export function previewClient(revision: number, generation: number) {
       const state = doc?.documentElement?.dataset;
       if (
         doc &&
-        state?.previewCase !== undefined &&
+        state?.previewFlow !== undefined &&
         state.previewStep !== undefined
       )
         pathsSelections[key(doc)] = {
-          slug: state.previewCase,
+          slug: state.previewFlow,
           step: state.previewStep,
         };
     }

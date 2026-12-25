@@ -7,7 +7,7 @@ import { previewBuild } from "../src/serve";
 import { runtime } from "../src/runtime";
 const map = "```mermaid\nflowchart LR\n A first@--> B\n B second@--> C\n```";
 const flow =
-  "# Buy\n\n[System architecture](map.md)\n\n## Pay\n\n1. `first` Start\n2. `second` Finish";
+  "# Buy\n\n[System architecture](map.md)\n\n## Pay\n\n<!-- paths:flow -->\n1. `first` Start\n2. `second` Finish";
 async function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "paths-live-"));
   const root = join(dir, "src");

@@ -196,7 +196,7 @@
     </details>
   </main>
   <script>
-    const { cases, ok, error, wiki, source,inspection,diagnostics } = PATHS_MODEL_PLACEHOLDER;
+    const { flows, ok, error, wiki, source,inspection,diagnostics } = PATHS_MODEL_PLACEHOLDER;
     const $ = (selector, parent = document) => parent.querySelector(selector);
     const create = tag => document.createElement(tag);
     const all = selector => document.querySelectorAll(selector);
@@ -215,14 +215,14 @@
       diagnostics: "Diagnostics",
     };
     let mode = "widget",
-      slug = cases[0].slug,
+      slug = flows[0].slug,
       step = "",
       invalid = false,
       theme = "light",
       layout = "full", pathMode = "highlight", numbers="0", preset="standard";
-    const scenarios = [
+    const choices = [
       { slug: "overview", title: "Overview", steps: [] },
-      ...cases,
+      ...flows,
     ];
     for (const [id, title] of Object.entries(modes)) {
       const btn = create("button");
@@ -257,12 +257,12 @@
         btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
       let cmd = "paths render orders.md --format ",
         url = "";
-      const scenario = scenarios.find((c) => c.slug === slug);
+      const flow = choices.find((c) => c.slug === slug);
       if (["html", "widget", "svg"].includes(mode))
         select(
-          "scenario",
-          "Use case",
-          scenarios.map((c) => [c.slug, c.title]),
+          "flow",
+          "Flow",
+          choices.map((c) => [c.slug, c.title]),
           slug,
           (v) => {
             slug = v;
@@ -270,13 +270,13 @@
           },
         );
       if (mode === "widget" || mode === "html") {
-        if (scenario.steps.length)
+        if (flow.steps.length)
           select(
             "step",
             "Step",
             [
               ["", "Entire path"],
-              ...scenario.steps.map((s, i) => [
+              ...flow.steps.map((s, i) => [
                 String(i + 1),
                 `${i + 1} · ${s.id}`,
               ]),
@@ -312,31 +312,31 @@
         select("pathMode","Mode",views,pathMode,v=>pathMode=v);
         select("numbers","Numbers",[["0","Off"],["1","On"]],numbers,v=>numbers=v);
         const file = mode === "widget" ? "widget.html" : "orders.html";
-        const params=new URLSearchParams({usecase:slug,theme,mode:pathMode,controls:layout,numbers});
+        const params=new URLSearchParams({flow:slug,theme,mode:pathMode,controls:layout,numbers});
         if(step)params.set("step",step);
         url=file+"?"+params;
-        cmd+=`${mode} --usecase ${slug} --mode ${pathMode}`+(step?` --step ${step}`:"")+
+        cmd+=`${mode} --flow ${slug} --mode ${pathMode}`+(step?` --step ${step}`:"")+
           ` --theme ${theme} --controls ${layout}`+(numbers==="1"?" --numbers":"")+` -o ${file}`;
       } else if (mode === "svg") {
         select("preset","Export",[["standard","Default"],["diagram","Numbered"],["annotated","Annotated"],["documented","Documented"]],preset,v=>{preset=v;step=""});
         if(preset==="standard"){
           url=slug+".svg";
-          cmd+="svg --usecase "+slug+" -o "+url;
+          cmd+="svg --flow "+slug+" -o "+url;
         }else{
           select("theme","Theme",[["light","Light"],["dark","Dark"],["print","Print"]],theme,v=>theme=v);
-          if(scenario.steps.length)select("step","Progress",[["","Entire path"],...scenario.steps.map((s,i)=>[String(i+1),`${i+1} · ${s.id}`])],step,v=>step=v);
+          if(flow.steps.length)select("step","Progress",[["","Entire path"],...flow.steps.map((s,i)=>[String(i+1),`${i+1} · ${s.id}`])],step,v=>step=v);
           const folder=theme+"-"+preset;
-          const name=step?step.padStart(2,"0")+"-"+scenario.steps[Number(step)-1].id:"overview";
+          const name=step?step.padStart(2,"0")+"-"+flow.steps[Number(step)-1].id:"overview";
           url=folder+"/"+(slug==="overview"?"":slug+"/")+name+".svg";
           cmd+=`svg --all --steps --mode progress --numbers --theme ${theme} --preset ${preset} -o ${folder}`;
           const manifest=create("a");manifest.textContent="Manifest ↗";manifest.href=folder+"/manifest.json";manifest.target="_blank";tools.append(manifest);
         }
-        const img=new Image();img.src=url;img.alt=scenario.title;output.append(img);
+        const img=new Image();img.src=url;img.alt=flow.title;output.append(img);
       } else if (mode === "all") {
         cmd += "svg --all -o all/";
         const grid = create("div");
         grid.className = "gallery";
-        for (const c of scenarios) {
+        for (const c of choices) {
           const a = create("a");
           a.textContent = c.title + " ↗";
           a.href = "all/" + c.slug + ".svg";

@@ -1,10 +1,10 @@
 import { present, type Presentation } from "./presentation";
-import type { ViewerModel, UseCase } from "./model";
+import type { ViewerModel, Flow } from "./model";
 export interface Selection {
   index: number;
   presentation: Presentation;
   step: number;
-  scenario?: UseCase;
+  flow?: Flow;
   ids: ReadonlySet<string>;
   nodes: ReadonlySet<string>;
 }
@@ -18,12 +18,12 @@ export interface Viewer {
   render(selection: Selection, actions: Actions): void;
 }
 export function startViewer(
-  { cases, edges, usecase, presentation }: ViewerModel,
+  { flows, edges, flow: defaultFlow, presentation }: ViewerModel,
   view: Viewer,
   initial: { slug?: string; step?: number } = {},
 ): Actions {
-  let index = cases.findIndex(
-    (c) => c.slug === (initial.slug ?? usecase ?? cases[0]?.slug),
+  let index = flows.findIndex(
+    (c) => c.slug === (initial.slug ?? defaultFlow ?? flows[0]?.slug),
   );
   let step = -1;
   const actions: Actions = {
@@ -35,16 +35,16 @@ export function startViewer(
       actions.select(step + delta);
     },
     interaction(id) {
-      const steps = cases[index]?.steps ?? [];
+      const steps = flows[index]?.steps ?? [];
       const matches = steps.flatMap((s, i) => (s.id === id ? [i] : []));
       if (matches.length)
         actions.select(matches.find((i) => i > step) ?? matches[0]);
     },
     select(next) {
-      const scenario = cases[index];
-      const steps = scenario?.steps ?? [];
+      const flow = flows[index];
+      const steps = flow?.steps ?? [];
       step = Math.max(-1, Math.min(next, steps.length - 1));
-      const state = present(edges, scenario, {
+      const state = present(edges, flow, {
         ...presentation,
         step: step < 0 ? undefined : step + 1,
       });
@@ -55,14 +55,14 @@ export function startViewer(
       );
       const nodes = new Set([...ids].flatMap((id) => edges[id]));
       view.render(
-        { index, step, scenario, ids, nodes, presentation: state },
+        { index, step, flow, ids, nodes, presentation: state },
         actions,
       );
     },
   };
   const n = initial.step ?? 0;
   actions.select(
-    Number.isInteger(n) && n > 0 && n <= cases[index]?.steps.length
+    Number.isInteger(n) && n > 0 && n <= flows[index]?.steps.length
       ? n - 1
       : -1,
   );

@@ -27,7 +27,7 @@ test("unknown edges include the nearest plausible ID and source location", () =>
     expect(text).toContain(part);
 });
 
-const summary = { pages: 1, diagrams: 2, useCases: 3, edges: 5 };
+const summary = { pages: 1, diagrams: 2, flows: 3, edges: 5 };
 const warning = diagnostic("P101", "orders.md", "unused edge");
 const info = diagnostic("P201", "orders.md", "overview");
 
@@ -51,7 +51,7 @@ test("JSON reports are versioned and strictness changes validity, not severity",
 
 test("text reports separate diagnostics from page and directory summaries", () => {
   expect(report([warning], false, "text", summary)).toEqual({
-    stdout: "Valid: 3 use cases, 5 edges",
+    stdout: "Valid: 3 flows, 5 edges",
     stderr: formatDiagnostic(warning),
     exitCode: 0,
   });

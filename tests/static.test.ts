@@ -23,7 +23,7 @@ test("static export produces XML with the same geometry and distinct highlighted
     "track-shipment.svg",
   ]);
   expect(
-    cli("--format", "svg", "--usecase", "cancel-order", "-o", dir + "/one.svg")
+    cli("--format", "svg", "--flow", "cancel-order", "-o", dir + "/one.svg")
       .exitCode,
   ).toBe(0);
   const browser = await launch();

@@ -20,7 +20,7 @@ test("build a linked wiki, search prose, explore shared diagrams and reject brok
   };
   const graph = "```mermaid\nflowchart LR\n A pay@--> B\n```";
   const flow =
-    "[System architecture](../map.md)\n\n## Pay now\n\n1. `pay` Authorize the cart.";
+    "[System architecture](../map.md)\n\n## Pay now\n\n<!-- paths:flow -->\n1. `pay` Authorize the cart.";
   try {
     await Bun.write(
       src + "/Home.md",

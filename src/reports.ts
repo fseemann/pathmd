@@ -3,7 +3,7 @@ import { type Diagnostic, formatDiagnostic } from "./diagnostics";
 type Summary = {
   pages: number;
   diagrams: number;
-  useCases: number;
+  flows: number;
   edges: number;
 };
 
@@ -26,7 +26,7 @@ export function report(
   }
   const counts =
     summary.pages === 1
-      ? `${summary.useCases} use cases, ${summary.edges} edges`
+      ? `${summary.flows} flows, ${summary.edges} edges`
       : `${summary.pages} pages, ${summary.diagrams} diagrams`;
   const label = !valid
     ? "Invalid"

@@ -1,4 +1,4 @@
-import type { Edges, UseCase } from "./model";
+import type { Edges, Flow } from "./model";
 export const modes = ["highlight", "isolate", "step", "progress"] as const;
 export const themes = ["light", "dark", "print"] as const;
 export const presets = ["diagram", "annotated", "documented"] as const;
@@ -13,7 +13,7 @@ export interface PresentationOptions {
   step?: number;
 }
 export interface ExportOptions extends PresentationOptions {
-  usecase?: string;
+  flow?: string;
   steps?: boolean;
   all?: boolean;
   title?: string;
@@ -82,11 +82,11 @@ export interface Presentation {
 // All positions here are one-based; no step means a view of the entire path.
 export function present(
   edges: Edges,
-  scenario: UseCase | undefined,
+  flow: Flow | undefined,
   options: ExportOptions,
 ): Presentation {
   const { step, mode, theme = "light", preset = "diagram" } = options;
-  const fallback: State = !scenario
+  const fallback: State = !flow
     ? "default"
     : mode === "isolate"
       ? "hidden"
@@ -98,7 +98,7 @@ export function present(
     nodes[a] = nodes[b] = fallback;
   }
   const badges = new Map<string, Presentation["badges"][number]>();
-  const legend = (scenario?.steps ?? []).map(({ id, text }, i) => {
+  const legend = (flow?.steps ?? []).map(({ id, text }, i) => {
     const number = i + 1;
     const state: State =
       step === undefined || step === number
@@ -132,21 +132,21 @@ export function present(
     badges: [...badges.values()],
     legend,
     title:
-      (scenario?.title || options.title || "Architecture overview") +
-      (step && scenario ? ` — Step ${step} of ${legend.length}` : ""),
-    description: scenario?.description || "",
+      (flow?.title || options.title || "Architecture overview") +
+      (step && flow ? ` — Step ${step} of ${legend.length}` : ""),
+    description: flow?.description || "",
   };
 }
 export function plans(
   edges: Edges,
-  cases: UseCase[],
+  flows: Flow[],
   options: ExportOptions,
 ): Record<string, Presentation> {
   const result: Record<string, Presentation> = Object.create(null);
-  if (options.all || !options.usecase || options.usecase === "overview")
+  if (options.all || !options.flow || options.flow === "overview")
     result.overview = present(edges, undefined, options);
-  for (const c of cases) {
-    if (!options.all && options.usecase !== c.slug) continue;
+  for (const c of flows) {
+    if (!options.all && options.flow !== c.slug) continue;
     if (!options.steps) {
       result[c.slug] = present(edges, c, options);
       continue;

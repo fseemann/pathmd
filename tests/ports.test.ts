@@ -10,12 +10,12 @@ import { markdown } from "../src/adapters/markdown";
 import type { DiagramRenderer, DocumentStore, SiteWriter } from "../src/ports";
 
 const source =
-  "```mermaid\nflowchart LR\n A go@--> B\n```\n\n## Start\n\n1. `go` Run.";
+  "```mermaid\nflowchart LR\n A go@--> B\n```\n\n## Start\n\n<!-- paths:flow -->\n1. `go` Run.";
 const diagrams: DiagramRenderer = {
-  async render({ code, mode, cases }) {
+  async render({ code, mode, flows }) {
     expect(code).toContain("go@-->");
     expect(mode).toBe("interactive");
-    expect(cases[0].steps).toEqual([{ id: "go", text: "Run." }]);
+    expect(flows[0].steps).toEqual([{ id: "go", text: "Run." }]);
     return {
       edgeCount: 1,
       edges: { go: ["A", "B"] },
@@ -114,7 +114,7 @@ test("build and validate a wiki entirely through in-memory ports", async () => {
 test("step selection and reset are independent of React and the DOM", () => {
   const states: Selection[] = [];
   const model: import("../src/model").ViewerModel = {
-    cases: [
+    flows: [
       {
         title: "Start",
         slug: "start",

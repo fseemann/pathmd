@@ -116,12 +116,29 @@ section {
   max-height: 70svh;
   transform-origin: center;
 }
+@media screen {
+  main:not([data-controls="false"]) .canvas > svg {
+    min-height: clamp(252px, calc(55svh - 68px), 632px);
+  }
+}
 .viewport-tools {
   display: flex;
+  max-width: calc(100% - 12px);
   position: absolute;
   top: 6px;
   right: 6px;
   gap: 4px;
+}
+.viewport-tools select {
+  min-width: 0;
+  max-width: 14rem;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: white;
+  border: 1px solid #d8e1de;
+  border-radius: 8px;
+  padding: 4px;
 }
 .viewport-tools button {
   min-width: 44px;
@@ -137,9 +154,21 @@ main[data-controls="false"] .canvas {
   padding: 12px;
 }
 aside {
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   border-left: 1px solid #dde4e2;
-  min-height: 440px;
+  min-height: 0;
+  contain: size;
+  overflow: auto;
+}
+.steps {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.bar,
+.reset {
+  flex: none;
 }
 .bar {
   margin-bottom: 8px;
@@ -189,7 +218,7 @@ h2 {
   margin-top: 36px;
   letter-spacing: -0.03em;
 }
-h2 button {
+.show-flow {
   margin-left: 18px;
   vertical-align: middle;
 }
@@ -205,7 +234,12 @@ pre {
   }
   aside {
     border-top: 1px solid #dde4e2;
-    min-height: 0;
+    height: clamp(200px, 30svh, 340px);
+    padding: 8px;
+  }
+  main:not([data-controls="false"]) .canvas > svg {
+    min-height: clamp(152px, calc(36svh - 68px), 372px);
+    max-height: 45svh;
   }
   .canvas {
     padding-inline: 4px;
@@ -249,6 +283,7 @@ main[data-mode="compact"] #tabs {
 }
 body[data-theme="dark"],
 body[data-theme="dark"] section,
+body[data-theme="dark"] select,
 body[data-theme="dark"] button {
   background: #12272d;
   color: #eef6f4;
