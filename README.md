@@ -1,24 +1,60 @@
 # Paths
 
-Trace a request through a Mermaid diagram, one call at a time. Paths turns a flowchart and Markdown lists into an interactive HTML widget, a searchable wiki, or static diagrams for GitHub.
-
-![Paths widget switching between checkout, cancellation and tracking, then focusing on the charge, refund and carrier lookup](docs/images/paths-widget.gif)
-
-In [the order platform example](demo/orders.md), both checkout and cancellation call Payments. Choose **Place order** and click **4** to see `capture`. Switch to **Cancel order** and click **4** to see `refund`. The two arrows connect the same services, but each has its own ID.
-
-[Quick start](#quick-start) · [Authoring](#authoring) · [CLI reference](#cli-usage) · [Export options](#diagram-presentation-and-export) · [Publishing](#publishing)
+Paths turns a Mermaid flowchart and a list of calls into a diagram you can embed in Markdown. Use the same source to show the whole system or highlight a single request.
 
 ## Quick start
 
-From the checkout, with Bun 1.5+ and Chromium system libraries installed:
+### Embed an SVG in Markdown
+
+After [setup](#setup), export the [order platform](demo/orders.md) as a single image:
 
 ```sh
-bun install --frozen-lockfile
-bunx playwright install chromium --only-shell
+./index.ts render demo/orders.md --format svg -o orders.svg
+```
+
+Save `orders.svg` next to your Markdown file and reference it like any other image:
+
+```markdown
+![Order platform](./orders.svg)
+```
+
+To highlight just the checkout path, add `--flow place-order` to the render command. Readers need no JavaScript or Paths installation.
+
+### Explore the interactive widget
+
+To let readers switch flows and step through calls, export a self-contained HTML file:
+
+```sh
 ./index.ts render demo/orders.md --format widget --theme dark --numbers --flow place-order -o widget.html
 ```
 
-Open `widget.html` directly in a browser. Use **←** and **→** to step through calls, or **Esc** to see the whole path. The file works offline.
+Open `widget.html` in a browser. Click **4** in **Place order** to see `capture`, then switch to **Cancel order** and click **4** to see `refund`. Both calls go to Payments, but the widget highlights a different arrow for each.
+
+![Paths widget switching between checkout, cancellation and tracking, then focusing on the charge, refund and carrier lookup](docs/images/paths-widget.gif)
+
+Use **←** and **→** to step through calls or **Esc** to see the whole path. The widget works offline. You can also [embed it in an iframe](#publishing).
+
+### Publish a walkthrough with `github-markdown`
+
+For a walkthrough readers can open directly on GitHub, generate a Markdown page with collapsible sections and static SVGs:
+
+```sh
+./index.ts render demo/orders.md --format github-markdown -o walkthrough.md
+```
+
+Commit `walkthrough.md` and `walkthrough-assets/` together. The page uses relative image links, so it needs no HTML widget or scripts.
+
+### Build a searchable wiki
+
+When several pages describe the same system, define the diagram once and link to it from each walkthrough. The [Parcel handbook](demo/wiki/) shares its [order diagram](demo/wiki/systems/orders.md) across [checkout scenarios](demo/wiki/flows/checkout.md).
+
+```sh
+./index.ts serve demo/wiki --port 0
+```
+
+Open the printed URL and search for **Checkout decisions** to compare successful and declined payments. To publish the handbook as a static site, [build the directory](#build-a-directory).
+
+![Parcel handbook with page search, navigation and the declined-card flow selected on the Checkout decisions page](docs/images/parcel-handbook.png)
 
 ### How the Markdown works
 
@@ -42,13 +78,7 @@ flowchart LR
 3. `lookup` Fetch the latest scan from the carrier.
 ````
 
-Run `./index.ts render tracking.md --format github-markdown -o walkthrough.md`. Commit `walkthrough.md` and `walkthrough-assets/` together so GitHub can display the SVGs without JavaScript.
-
-### From one diagram to a wiki
-
-The [Parcel handbook](demo/wiki/) keeps its [order diagram](demo/wiki/systems/orders.md) separate from the [checkout scenarios](demo/wiki/flows/checkout.md). Run `./index.ts serve demo/wiki --port 0` and open the printed URL to explore both successful and declined payments.
-
-![Parcel handbook with page search, navigation and the declined-card flow selected on the Checkout decisions page](docs/images/parcel-handbook.png)
+Run `./index.ts render tracking.md --format svg -o tracking.svg` to export your diagram. See [Authoring](#authoring) for more examples and [Export options](#diagram-presentation-and-export) for styling and step selection.
 
 ## CLI usage
 
