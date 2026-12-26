@@ -156,6 +156,14 @@ paths render demo/orders.md --format github-markdown -o wiki.md
 
 `validate` loads the Mermaid parser in headless Chromium without rendering or writing diagrams. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
 
+## Native executable
+
+After [setup](#setup), run `bun run build:native` to create `out/paths` for the build machine’s platform. Copy the executable outside the checkout and run `paths --help`. It embeds the Bun runtime, Playwright library, Mermaid and the interactive viewer. It does not need Bun or `node_modules` at runtime.
+
+Diagram commands still need Chromium and its system libraries. On the destination machine, install the matching headless shell with `npx playwright@1.66.1 install chromium --only-shell` as the user who will run Paths. Match the Playwright version in `bun.lock` when rebuilding.
+
+The default build uses minification and Bun 1.5’s experimental runtime trimming. For ahead-of-time machine code, run `bun run build:native --aot` to create `out/paths-aot`. Keep function source enabled: Playwright and the preview server send functions to the browser as JavaScript.
+
 ## Diagram presentation and export
 
 Use the same Markdown for an interactive widget and an illustrated walkthrough. Steps are one-based; their order is taken from the list, not the order of the Mermaid arrows.

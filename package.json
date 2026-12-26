@@ -5,6 +5,7 @@
   "private": true,
   "bin": {"paths":"./index.ts"},
   "scripts": {
+    "build:native": "bun scripts/native.ts",
     "build": "bun index.ts render demo/orders.md -o public/index.html && bun scripts/playground.ts && bun scripts/parcel.ts",
     "wiki": "bun index.ts build demo/wiki --out public/wiki",
     "verify": "bun run typecheck && bun run build && bun test && bun scripts/verify-viewer.ts && bun run wiki && bun scripts/verify-demo.ts",

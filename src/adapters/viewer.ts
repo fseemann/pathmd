@@ -1,6 +1,11 @@
 import type { ViewerAssets } from "../ports";
 import css from "./style.css" with { type: "text" };
+declare const PATHS_VIEWER: string;
 async function bundleViewer() {
+  if (typeof PATHS_VIEWER !== "undefined") {
+    const bytes = Bun.gunzipSync(Buffer.from(PATHS_VIEWER, "base64"));
+    return { css, script: new TextDecoder().decode(bytes) };
+  }
   const bundle = await Bun.build({
     entrypoints: [import.meta.dir + "/react.tsx"],
     target: "browser",

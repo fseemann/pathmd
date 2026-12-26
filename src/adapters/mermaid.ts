@@ -5,6 +5,16 @@ import type { DiagramRenderer } from "../ports";
 import { plans, type Presentation } from "../presentation";
 import { paint } from "./paint";
 import { frame } from "./frame";
+declare const PATHS_MERMAID: string;
+let embeddedScript: string | undefined;
+function mermaidScript() {
+  if (typeof PATHS_MERMAID === "undefined")
+    return { path: import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js" };
+  embeddedScript ??= new TextDecoder().decode(
+    Bun.gunzipSync(Buffer.from(PATHS_MERMAID, "base64")),
+  );
+  return { content: embeddedScript };
+}
 interface MermaidApi {
   initialize(options: object): void;
   mermaidAPI: {
@@ -44,10 +54,7 @@ export const mermaid: DiagramRenderer = {
     try {
       const page = await browser.newPage();
       await page.route("**/*", (r) => r.abort());
-      await page.addScriptTag({
-        path:
-          import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js",
-      });
+      await page.addScriptTag(mermaidScript());
       const result = await page.evaluate(
         async ({ code, validate }) => {
           const m = (window as Window & { mermaid?: MermaidApi }).mermaid!;
