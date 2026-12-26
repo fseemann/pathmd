@@ -1,6 +1,54 @@
 # Paths
 
-Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `demo/orders.md` for one document and `demo/wiki/` for the Parcel handbook.
+Trace a request through a Mermaid diagram, one call at a time. Paths turns a flowchart and Markdown lists into an interactive HTML widget, a searchable wiki, or static diagrams for GitHub.
+
+![Paths widget switching between checkout, cancellation and tracking, then focusing on the charge, refund and carrier lookup](docs/images/paths-widget.gif)
+
+In [the order platform example](demo/orders.md), both checkout and cancellation call Payments. Choose **Place order** and click **4** to see `capture`. Switch to **Cancel order** and click **4** to see `refund`. The two arrows connect the same services, but each has its own ID.
+
+[Quick start](#quick-start) · [Authoring](#authoring) · [CLI reference](#cli-usage) · [Export options](#diagram-presentation-and-export) · [Publishing](#publishing)
+
+## Quick start
+
+From the checkout, with Bun 1.5+ and Chromium system libraries installed:
+
+```sh
+bun install --frozen-lockfile
+bunx playwright install chromium --only-shell
+./index.ts render demo/orders.md --format widget --theme dark --numbers --flow place-order -o widget.html
+```
+
+Open `widget.html` directly in a browser. Use **←** and **→** to step through calls, or **Esc** to see the whole path. The file works offline.
+
+### How the Markdown works
+
+Name each arrow in Mermaid, then use those names in a list marked with `<!-- paths:flow -->`. The list sets the order of the calls. Save this example as `tracking.md`:
+
+````markdown
+# Shipment tracking
+
+```mermaid
+flowchart LR
+    Web[Storefront] request@--> API[Order API]
+    API track@--> Shipping
+    Shipping lookup@--> Carrier[Carrier API]
+```
+
+## Track shipment
+
+<!-- paths:flow -->
+1. `request` Open the tracking link.
+2. `track` Resolve the shipment reference.
+3. `lookup` Fetch the latest scan from the carrier.
+````
+
+Run `./index.ts render tracking.md --format github-markdown -o walkthrough.md`. Commit `walkthrough.md` and `walkthrough-assets/` together so GitHub can display the SVGs without JavaScript.
+
+### From one diagram to a wiki
+
+The [Parcel handbook](demo/wiki/) keeps its [order diagram](demo/wiki/systems/orders.md) separate from the [checkout scenarios](demo/wiki/flows/checkout.md). Run `./index.ts serve demo/wiki --port 0` and open the printed URL to explore both successful and declined payments.
+
+![Parcel handbook with page search, navigation and the declined-card flow selected on the Checkout decisions page](docs/images/parcel-handbook.png)
 
 ## CLI usage
 
