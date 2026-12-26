@@ -29,7 +29,8 @@ jobs:
           bun scripts/playground.ts
           bun scripts/parcel.ts
           bun run wiki
-          cp pages/index.html public/index.html
+          bun scripts/pages.ts
+          bun scripts/verify-pages.ts
           bun test tests/playground.test.ts
           bun scripts/verify-demo.ts
           test -s public/wiki/index.html

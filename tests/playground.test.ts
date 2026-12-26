@@ -86,6 +86,8 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     );
     await p.click("[data-mode=svg]");
     await p.selectOption("#flow", "track-shipment");
+    await p.waitForSelector('img[src*="light-diagram/track-shipment/overview.svg"]');
+    await p.selectOption("#preset", "standard");
     await p.waitForSelector('img[src*="track-shipment.svg"]');
     await p.selectOption("#preset", "documented");
     await p.selectOption("#theme", "print");

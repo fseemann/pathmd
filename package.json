@@ -6,7 +6,7 @@
   "bin": {"paths":"./index.ts"},
   "scripts": {
     "build:native": "bun scripts/native.ts",
-    "build": "bun index.ts render demo/orders.md --toolbar zoom,fit -o public/index.html && bun scripts/playground.ts && bun scripts/parcel.ts",
+    "build": "bun index.ts render demo/orders.md --numbers --toolbar zoom,fit -o public/index.html && bun scripts/playground.ts && bun scripts/parcel.ts",
     "wiki": "bun scripts/wiki.ts",
     "verify": "bun run typecheck && bun run build && bun test && bun scripts/verify-viewer.ts && bun run wiki && bun scripts/verify-demo.ts",
     "typecheck": "bun tsc --noEmit"

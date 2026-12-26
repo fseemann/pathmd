@@ -45,9 +45,9 @@ for (const [format, out] of [
   ["widget", "widget.html"],
   ["html", "orders.html"],
 ])
-  cli("render", example, "--format", format, "--toolbar", "zoom,fit", "-o", dir + out);
-cli("render", example, "--format", "github-markdown", "-o", dir + "wiki.md");
-cli("render", example, "--format", "svg", "--all", "-o", dir + "all");
+  cli("render", example, "--format", format, "--numbers", "--toolbar", "zoom,fit", "-o", dir + out);
+cli("render", example, "--format", "github-markdown", "--numbers", "-o", dir + "wiki.md");
+cli("render", example, "--format", "svg", "--all", "--numbers", "-o", dir + "all");
 for (const slug of ["overview", ...flows.map((c) => c.slug)])
   cli(
     "render",
@@ -82,8 +82,8 @@ for (const theme of ["light", "dark", "print"])
 const wiki = await documents.read(dir + "wiki.md");
 await write(
   dir + "wiki.html",
-  `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:16px/1.6 system-ui;color:#243746;padding:2% 5%}img{max-width:100%}summary{cursor:pointer;font-weight:600}details{padding:14px;border:1px solid #ddd;border-radius:8px;margin:10px 0}</style>` +
-    playground.preview(wiki),
+  `<!doctype html><title>GitHub Markdown · Paths</title><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:16px/1.6 system-ui;color:#243746;padding:2% 5%}img{max-width:100%}summary{cursor:pointer;font-weight:600}details{padding:14px;border:1px solid #ddd;border-radius:8px;margin:10px 0}</style><main>` +
+    playground.preview(wiki) + "</main>",
 );
 await write(
   dir + "index.html",

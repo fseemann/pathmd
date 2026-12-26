@@ -8,5 +8,5 @@ await buildWiki({
   output: resolve("public/wiki"),
   format: "html",
   check: false,
-  presentation: { toolbar: ["zoom", "fit"] },
+  presentation: { numbers: true, toolbar: ["zoom", "fit"] },
 }, runtime);
