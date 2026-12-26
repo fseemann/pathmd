@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paths — Follow a request through a Mermaid diagram</title>
+<title>Paths — Turn Mermaid diagrams into step-by-step walkthroughs</title>
+<meta name="description" content="Document multiple requests on one Mermaid flowchart. Write the steps in Markdown and export numbered SVGs, offline widgets or a searchable wiki.">
 <style>
-body{margin:auto;max-width:1120px;padding:0 5% 4rem;color:#17283b;background:#f8fafc;font:17px/1.55 system-ui,sans-serif}
-footer{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap;padding:1.35rem 0;border-bottom:1px solid #ccd7e1}
+body{margin:auto;max-width:1120px;padding:0 4% 4rem;color:#17283b;background:#f8fafc;font:17px/1.55 system-ui,sans-serif}
 a{color:#006953;font-weight:600;text-underline-offset:4px}a:hover{color:#174fbb}
-h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.05em;line-height:1.05;margin:3rem 0 1rem}p{max-width:66ch;color:#425870}
-iframe{display:block;width:100%;background:white;border:0;border-radius:12px;outline:1px solid #ccd7e1;margin:1rem 0}
-footer{border:0;font-size:.94rem} @media(max-width:600px){h1{margin-top:2rem}}
+:focus-visible{outline:3px solid #1973ce;outline-offset:4px}
+h1,h2{letter-spacing:-.04em;line-height:1.12;text-wrap:balance;margin:0 0 .65rem}
+h1{font-size:clamp(2rem,4vw,3rem)}h2{font-size:clamp(1.65rem,3vw,2.25rem)}
+p{max-width:68ch;color:#425870;margin:.5rem 0 1rem}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1.5rem}
+.intro p{margin-bottom:0;max-width:62ch}.primary{display:inline-block;background:#006953;color:white;text-decoration:none;padding:12px 19px;border-radius:8px;white-space:nowrap;font-size:16px}.primary:hover{color:white;background:#10443e}
+.hint{font-size:.94rem;margin-bottom:.6rem;max-width:none}.hint b{color:#163d38}
+iframe{display:block;width:100%;background:white;border:0;border-radius:12px;outline:1px solid #ccd7e1}
+.links{display:flex;flex-wrap:wrap;gap:0 1.4rem;font-size:.92rem}.links a{padding:12px 0}
+#start{margin-top:1.5rem;border-top:1px solid #ccd7e1;padding-top:2rem;display:grid;grid-template-columns:2fr 3fr;gap:2rem}
+code{font: .9em/1.6 ui-monospace,monospace}pre{margin:0;color:#e0f9f0;background:#122e31;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 18px 18px}
+.terminal{min-width:0;align-self:start;overflow:hidden;border-radius:10px;font-size:15px}.terminal div{background:#122e31;color:#b1d5cd;display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px 18px}
+button{border:none;background:#295053;color:white;border-radius:6px;padding:0 14px;min-height:44px;font:inherit;cursor:pointer}button:hover{background:#346165}
+footer{border-top:1px solid #ccd7e1;padding-top:1.4rem;margin-top:2rem}footer p{max-width:none}
+@media(max-width:900px){.intro{display:block}.primary{margin-top:1rem}#start{grid-template-columns:1fr;gap:1rem}}
+@media(max-width:520px){body{font-size:16px}.links{gap:0 1rem}.intro{margin-bottom:1rem}.terminal{font-size:14px}}
 </style>
 </head>
 <body>
-
 <main>
-<h1>Follow a request through your system.</h1>
-<p>Paths turns a Mermaid diagram and a Markdown list into an interactive walkthrough. Try step 4 of <b>Place order</b>, then switch to <b>Cancel order</b> to see how a charge becomes a refund.</p>
+<div class="intro">
+  <div>
+    <h1>One diagram, many flows.</h1>
+    <p>Paths turns a Mermaid flowchart and Markdown lists into interactive walkthroughs. Explain checkout, refunds and shipping without redrawing the system.</p>
+  </div>
+  <a class="primary" href="#start">Create your first diagram</a>
+</div>
+<p class="hint"><b>Try it:</b> Select step 4 in <b>Place order</b>, then step 4 in <b>Cancel order</b>. Same two services, different payment calls.</p>
 <script>
 window.addEventListener("message", ({ source, origin, data }) => {
   const frame = document.querySelector("iframe");
@@ -26,7 +44,41 @@ window.addEventListener("message", ({ source, origin, data }) => {
 });
 </script>
 <iframe name="paths-fit-1" height="520" title="Interactive order platform diagram" src="playground/widget.html?flow=place-order&amp;numbers=1"></iframe>
-<footer><a href="playground/orders.md" download>Download the source</a><a href="playground/index.html?view=svg">View SVG</a><a href="playground/widget.html">Open widget</a><a href="playground/wiki.html">Preview GitHub Markdown</a><a href="parcel/">Large diagram</a><a href="wiki/">Search the wiki</a></footer>
+<div class="links"><a href="playground/index.html">Customize in the playground</a><a href="playground/wiki.html">See the GitHub Markdown output</a></div>
+<section id="start" aria-labelledby="start-heading">
+  <div>
+    <h2 id="start-heading">Create your first diagram</h2>
+    <p>Start with the <a href="playground/orders.md" download>Markdown behind this example</a>. It’s included in the repository. Run these commands with Git, Bun 1.5+ and the <a href="https://github.com/fseemann/paths#setup">Chromium system libraries</a> installed.</p>
+    <p>Open <a href="playground/all/place-order.svg">the numbered SVG</a> to compare. Put <code>checkout.svg</code> beside your README and add <code>![Checkout](./checkout.svg)</code>.</p>
+  </div>
+  <div class="terminal">
+    <div>Terminal <button type="button" id="copy" aria-live="polite">Copy commands</button></div>
+    <pre><code id="commands">git clone https://github.com/fseemann/paths.git
+cd paths
+bun install --frozen-lockfile
+bunx playwright install chromium --only-shell
+./index.ts render demo/orders.md --format svg --flow place-order --numbers -o checkout.svg</code></pre>
+  </div>
+</section>
+<footer>
+  <h2>Bring your own flowchart</h2>
+  <p>Name an arrow in Mermaid, like <code>Orders capture@--&gt; Payments</code>. Reference <code>capture</code> in a <a href="https://github.com/fseemann/paths#write-your-first-flow">marked Markdown list</a>. The list sets the order, so the same arrow can appear in more than one flow.</p>
+  <p><a href="parcel/">Large diagram</a> · <a href="playground/widget.html">Offline widget</a> · <a href="wiki/">Searchable wiki</a></p>
+</footer>
 </main>
+<script>
+const copy = document.getElementById('copy');
+copy.onclick = async () => {
+  const commands = document.getElementById('commands');
+  try {
+    await navigator.clipboard.writeText(commands.textContent);
+    copy.textContent = 'Copied';
+  } catch {
+    window.getSelection().selectAllChildren(commands);
+    copy.textContent = 'Selected — copy manually';
+  }
+  setTimeout(() => { copy.textContent = 'Copy commands'; }, 2500);
+};
+</script>
 </body>
 </html>

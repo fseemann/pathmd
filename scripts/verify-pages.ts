@@ -19,6 +19,23 @@ try {
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
       await p.evaluate(() => window.scrollTo(0, 500));
       assert.equal((await bar.boundingBox())!.y, 0, file);
+      if (file === "index.html") {
+        await p.evaluate(() => window.scrollTo(0, 0));
+        const start = p.getByRole("link", { name: "Create your first diagram" });
+        assert.ok(await start.isVisible());
+        assert.ok((await start.boundingBox())!.y < 820);
+        const demo = p.frameLocator("iframe");
+        await demo.getByRole("button", { name: "Cancel order" }).click();
+        await demo.locator("button[data-edge=refund]").click();
+        await demo.locator("path.active[data-id=refund]").waitFor({ state: "attached" });
+        await start.click();
+        assert.equal(new URL(p.url()).hash, "#start");
+        assert.ok(await p.locator("#start").isVisible());
+        assert.match(await p.locator("#commands").innerText(), /--format svg --flow place-order --numbers/);
+        assert.equal(await p.locator("#start a[download]").getAttribute("href"), "playground/orders.md");
+        await p.getByRole("button", { name: "Copy commands" }).click();
+        await p.getByRole("button", { name: /Copied|Selected/ }).waitFor();
+      }
       if (file === "playground/index.html" || file === "wiki/flows/receipt.html") {
         const frame = p.frameLocator("iframe");
         await frame.locator("g[data-badge]").first().waitFor({ state: "attached" });

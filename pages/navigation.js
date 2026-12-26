@@ -15,14 +15,13 @@ if (window === window.top) {
       details{position:relative} summary{list-style:none}summary::after{content:'';display:inline-block;margin:0 0 3px 6px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}details[open] summary::after{transform:rotate(180deg)}
       .menu{position:absolute;right:0;top:100%;width:min(330px,88vw);max-height:70vh;overflow:auto;background:white;border:1px solid #ccd7e1;border-radius:12px;box-shadow:0 12px 30px #17283b16;padding:10px;display:grid;grid-template-columns:repeat(2,1fr);box-sizing:border-box}
       .menu a{padding:10px;font-size:14px;border-radius:6px}.menu a:hover{background:#edf6f3}
-      @media(max-width:760px){.row{gap:12px;font-size:14px;min-height:56px}.brand{font-size:19px}.extra{display:none}details{position:static}.menu{right:4%}}
+      .mobile{display:none}@media(max-width:760px){.mobile{display:block}.row{gap:12px;font-size:14px;min-height:56px}.brand{font-size:19px}.extra{display:none}details{position:static}.menu{right:4%}}
       @media(max-width:470px){.row{gap:9px;font-size:13px}.github{display:none}}
     </style>
     <div role="navigation" aria-label="Paths examples" class="row">
       <a class="brand" href="index.html">Paths</a>
       <a href="playground/index.html">Playground</a>
-      <a href="wiki/index.html">Wiki</a>
-      <a class="extra" href="parcel/index.html">Large diagram</a>
+      <a class="extra" href="index.html#start">Get started</a>
       <details><summary>Examples</summary><div class="menu"></div></details>
       <a class="github" href="https://github.com/fseemann/paths">GitHub ↗</a>
     </div>`;
@@ -34,20 +33,22 @@ if (window === window.top) {
     ["Horizontal map", "parcel/parcel.html"], ["Vertical map", "parcel/vertical.html"],
     ["Isolated path", "parcel/isolate.html?flow=track-a-parcel"], ["Large diagram", "parcel/index.html"],
     ["Validate", "playground/index.html?view=validate"], ["Inspect", "playground/index.html?view=inspect"],
-    ["Diagnostics", "playground/index.html?view=diagnostics"], ["GitHub ↗", "https://github.com/fseemann/paths"],
+    ["Diagnostics", "playground/index.html?view=diagnostics"], ["Get started", "index.html#start"], ["GitHub ↗", "https://github.com/fseemann/paths"],
   ]) {
     const link = document.createElement("a");
     link.textContent = label;
     link.setAttribute("href", href);
+    if (label === "Get started") link.className = "mobile";
     menu.append(link);
   }
   for (const link of root.querySelectorAll("a")) {
     const href = link.getAttribute("href");
-    if (link.parentElement.classList.contains("row") && href === (section ? section + "/" : "") + "index.html")
+    if (href === (section ? section + "/" : "") + "index.html")
       link.setAttribute("aria-current", "page");
     link.href = new URL(href, base);
   }
   const details = root.querySelector("details");
+  menu.addEventListener("click", () => { details.open = false; });
   document.addEventListener("click", e => { if (!e.composedPath().includes(details)) details.open = false; });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && details.open) {
