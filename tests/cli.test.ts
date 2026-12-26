@@ -10,6 +10,23 @@ function cli(...args: string[]) {
     text: result.stdout.toString() + result.stderr.toString(),
   };
 }
+test("help lists commands and explains each without requiring input", () => {
+  const overview = cli("--help");
+  expect(overview.code).toBe(0);
+  expect(overview.text).toContain("--help");
+  expect(cli("-h")).toEqual(overview);
+  for (const [command, flag] of Object.entries({
+    render: "--toolbar", build: "--out", validate: "--strict",
+    inspect: "--node", serve: "--port",
+  })) {
+    expect(overview.text).toContain(command);
+    const help = cli(command, "--help");
+    expect(help.code).toBe(0);
+    expect(help.text).toContain(`Usage: paths ${command} `);
+    expect(help.text).toContain(flag);
+    expect(help.text).toContain(`Example: paths ${command} `);
+  }
+});
 test("validate checks named edges and rejects ambiguous flows without writing HTML", async () => {
   const source = await Bun.file("demo/orders.md").text();
   const file = dir + "/bad.md";

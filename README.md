@@ -2,6 +2,20 @@
 
 Turn Markdown files into searchable wikis, interactive diagrams or static snapshots. See `demo/orders.md` for one document and `demo/wiki/` for the Parcel handbook.
 
+## CLI usage
+
+After [setup](#setup), run `./index.ts COMMAND [arguments] [options]` from the checkout. Use `./index.ts --help` (or `-h`) for the command list and `./index.ts render --help` for a command’s options and an example. Help needs no input and writes no files.
+
+| Task | Example |
+| --- | --- |
+| [Preview a wiki](#authoring-loop) on an available port | `./index.ts serve demo/wiki --port 0` |
+| Check a wiki and fail on warnings | `./index.ts validate demo/wiki --strict` |
+| Find a node by its Mermaid ID | `./index.ts inspect demo/wiki --node Payments` |
+| [Build a wiki](#build-a-directory) into a dedicated output directory | `./index.ts build demo/wiki --out dist/wiki` |
+| [Render one document](#diagram-presentation-and-export) as interactive HTML | `./index.ts render demo/orders.md -o orders.html` |
+
+Use `--format widget` for a single document and `--format widgets` for a directory. `build` replaces the contents of its managed output directory on rebuild, so keep it separate from your sources.
+
 ## Authoring loop
 
 After setup, try these commands from the checkout:

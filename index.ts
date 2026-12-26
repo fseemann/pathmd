@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { inspect } from "./src/inspect";
 import { compile, SourceError } from "./src/model";
-import { options, usage } from "./src/options";
+import { options, help } from "./src/options";
 import { staticFiles } from "./src/static";
 import { runtime, preview } from "./src/runtime";
 import { serve } from "./src/serve";
@@ -9,7 +9,8 @@ import { build } from "./src/build";
 import { renderHtml } from "./src/html";
 async function main() {
   const args = Bun.argv.slice(2);
-  if (args.includes("--help")) return console.log(usage);
+  if (args.includes("--help") || args.includes("-h"))
+    return console.log(help(args[0]));
   if (args[0] === "serve") return serve(args.slice(1), runtime, preview);
   if (args[0] === "build") return build(args);
   if (args[0] === "validate" || args[0] === "inspect") {
