@@ -224,6 +224,11 @@
       inspect: "Inspect",
       diagnostics: "Diagnostics",
     };
+    window.addEventListener("message", ({ origin, source, data }) => {
+      if (origin !== window.origin || !Number.isSafeInteger(data?.pathsHeight) || data.pathsHeight <= 0) return;
+      const widget = output.querySelector('iframe[name="paths-fit-playground"]');
+      if (widget && source === widget.contentWindow) widget.style.height = `${data.pathsHeight}px`;
+    });
     let mode = "widget",
       slug = flows[0].slug,
       step = "",
@@ -430,6 +435,7 @@
       if (["html", "widget", "wiki"].includes(mode)) {
         const frame = create("iframe");
         frame.title = modes[mode];
+        if (mode === "widget") frame.name = "paths-fit-playground";
         frame.src = url;
         output.append(frame);
         if (mode === "widget") {

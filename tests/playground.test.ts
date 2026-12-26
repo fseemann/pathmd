@@ -22,7 +22,19 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
       if (r.status() >= 400) errors.push(r.url());
     });
     await p.goto(url);
+    // The preview should end at the widget, even after its responsive reflow.
+    const expectFittedWidget = async () => {
+      const preview = p.locator('iframe[title="Widget"]');
+      await preview.contentFrame().locator(".canvas svg").first().waitFor();
+      await p.waitForFunction(() => {
+        const el = document.querySelector<HTMLIFrameElement>('iframe[title="Widget"]');
+        return el && el.name.startsWith("paths-fit-") && el.style.height !== "";
+      }, undefined, { timeout: 2000 });
+      const height = await preview.contentFrame().locator("main").evaluate(el => el.getBoundingClientRect().height);
+      expect(Math.abs((await preview.evaluate(el => el.clientHeight)) - height)).toBeLessThan(2);
+    };
     const frame = p.frameLocator("iframe");
+    await expectFittedWidget();
     await frame.locator("#tabs button").first().waitFor();
     const find = p.getByRole("checkbox", { name: "Find node" });
     expect(await find.isChecked()).toBe(false);
@@ -122,6 +134,7 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
       "diagnostics",
     ]) {
       await p.click(`[data-mode=${mode}]`);
+      if (mode === "widget") await expectFittedWidget();
       expect(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
