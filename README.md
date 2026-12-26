@@ -1,5 +1,7 @@
 # Paths
 
+[Try it live](https://fseemann.github.io/paths/) · [Playground](https://fseemann.github.io/paths/playground/) · [Example wiki](https://fseemann.github.io/paths/wiki/)
+
 Paths highlights a request through your own Mermaid flowchart. Give each arrow a name, then list the calls in Markdown in the order they happen.
 
 ## Quick start
