@@ -24,6 +24,15 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     await p.goto(url);
     const frame = p.frameLocator("iframe");
     await frame.locator("#tabs button").first().waitFor();
+    const find = p.getByRole("checkbox", { name: "Find node" });
+    expect(await find.isChecked()).toBe(false);
+    await frame.getByLabel("Zoom in").waitFor();
+    await frame.getByLabel("Fit diagram").waitFor();
+    expect(await frame.getByLabel("Find node").count()).toBe(0);
+    expect(await p.locator("#command").innerText()).toContain("--toolbar zoom,fit");
+    await find.check();
+    await frame.getByLabel("Find node").waitFor();
+    expect(await p.locator("#command").innerText()).toContain("--toolbar all");
     await p.selectOption("#flow", "cancel-order");
     await p.selectOption("#step", "4");
     await frame
@@ -37,17 +46,32 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     expect(await p.locator("#command").innerText()).toContain(
       "--mode progress --step 4",
     );
-    await p.getByRole("checkbox", { name: "Find node" }).uncheck();
+    await find.uncheck();
     await frame.getByLabel("Fit diagram").waitFor();
     expect(await frame.getByLabel("Find node").count()).toBe(0);
     expect(await p.locator("#command").innerText()).toContain("--toolbar zoom,fit");
     await p.getByRole("checkbox", { name: "Zoom" }).uncheck();
+    await frame.getByLabel("Fit diagram").waitFor();
+    expect(await frame.getByLabel("Zoom in").count()).toBe(0);
+    expect(await p.locator("#command").innerText()).toContain("--toolbar fit");
     await p.getByRole("checkbox", { name: "Fit", exact: true }).uncheck();
     expect(await p.locator("#command").innerText()).toContain("--toolbar none");
     await p.click("[data-mode=html]");
     await frame.locator("h1").waitFor();
     await frame.locator("#tabs button").first().waitFor();
     expect(await frame.getByRole("toolbar").count()).toBe(0);
+    await find.check();
+    await p.selectOption("#layout", "none");
+    await frame.locator('main[data-controls="false"]').waitFor();
+    expect(await p.locator("#command").innerText()).toContain("--controls none");
+    expect(await p.locator("#command").innerText()).not.toContain("--toolbar");
+    expect(await find.count()).toBe(0);
+    await p.selectOption("#layout", "compact");
+    await frame.getByLabel("Find node").waitFor();
+    expect(await frame.getByLabel("Fit diagram").count()).toBe(0);
+    expect(await p.locator("#command").innerText()).toContain(
+      "--controls compact --toolbar find",
+    );
     await p.click("[data-mode=svg]");
     await p.selectOption("#flow", "track-shipment");
     await p.waitForSelector('img[src*="track-shipment.svg"]');
@@ -103,6 +127,12 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+    }
+    for (const file of ["widget.html", "orders.html"]) {
+      await p.goto(new URL(file, url).href);
+      await p.getByLabel("Zoom in").waitFor();
+      await p.getByLabel("Fit diagram").waitFor();
+      expect(await p.getByLabel("Find node").count()).toBe(0);
     }
     expect(errors).toEqual([]);
   } finally {

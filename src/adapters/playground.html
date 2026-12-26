@@ -231,7 +231,7 @@
       theme = "light",
       layout = "full", pathMode = "highlight", numbers="0", preset="standard";
     const toolbarOptions = { find: "Find node", zoom: "Zoom", fit: "Fit" };
-    const enabled = new Set(Object.keys(toolbarOptions));
+    const enabled = new Set(["zoom", "fit"]);
     const choices = [
       { slug: "overview", title: "Overview", steps: [] },
       ...flows,
@@ -350,8 +350,8 @@
         if (layout !== "none") {
           toolbarChoices();
           const keys = Object.keys(toolbarOptions);
-          if (enabled.size !== keys.length)
-            params.set("toolbar", keys.filter(key => enabled.has(key)).join(",") || "none");
+          const selected = keys.filter(key => enabled.has(key));
+          params.set("toolbar", selected.length === keys.length ? "all" : selected.join(",") || "none");
         }
         if(step)params.set("step",step);
         url=file+"?"+params;

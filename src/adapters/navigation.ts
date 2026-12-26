@@ -1,5 +1,12 @@
 import type { WikiNavigation } from "../ports";
 function mountNavigation() {
+  window.addEventListener("message", ({ source, origin, data }) => {
+    if (origin !== window.origin) return;
+    if (!Number.isSafeInteger(data?.pathsHeight) || data.pathsHeight <= 0) return;
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>(".chart iframe")) {
+      if (frame.contentWindow === source) frame.height = String(data.pathsHeight);
+    }
+  });
   const q = document.querySelector("input")!,
     menu = document.querySelector("button")!;
   menu.onclick = () => {

@@ -38,6 +38,7 @@ export const dom: ViewerHost = {
     if (layout === "compact" || settings.get("mode") === "compact")
       main.dataset.mode = "compact";
     if (layout === "none") main.dataset.controls = "false";
+    if (!model.flows.length) main.dataset.flows = "false";
     const canvas = document.querySelector<HTMLElement>(".canvas")!;
     const map = canvas.querySelector("svg")!;
     const toolbar = parseToolbar(settings.get("toolbar")) ?? opts.toolbar;

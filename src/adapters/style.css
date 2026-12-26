@@ -113,12 +113,12 @@ section {
   width: 100%;
   max-width: none !important;
   height: auto;
-  max-height: 70svh;
+  max-height: calc(var(--paths-viewport, 100svh) * 0.70);
   transform-origin: center;
 }
 @media screen {
   main:not([data-controls="false"]) .canvas > svg {
-    min-height: clamp(252px, calc(55svh - 68px), 632px);
+    min-height: clamp(252px, calc(var(--paths-viewport, 100svh) * 0.55 - 68px), 632px);
   }
 }
 .viewport-tools {
@@ -234,12 +234,12 @@ pre {
   }
   aside {
     border-top: 1px solid #dde4e2;
-    height: clamp(200px, 30svh, 340px);
+    height: clamp(200px, calc(var(--paths-viewport, 100svh) * 0.30), 340px);
     padding: 8px;
   }
   main:not([data-controls="false"]) .canvas > svg {
-    min-height: clamp(152px, calc(36svh - 68px), 372px);
-    max-height: 45svh;
+    min-height: clamp(152px, calc(var(--paths-viewport, 100svh) * 0.36 - 68px), 372px);
+    max-height: calc(var(--paths-viewport, 100svh) * 0.45);
   }
   .canvas {
     padding-inline: 4px;
@@ -262,11 +262,14 @@ pre {
     font-size: 21px;
   }
 }
+main[data-flows="false"] #tabs,
+main[data-flows="false"] aside,
 main[data-controls="false"] #tabs,
 main[data-controls="false"] .viewport-tools,
 main[data-controls="false"] aside {
   display: none;
 }
+main[data-flows="false"] .layout,
 main[data-controls="false"] .layout {
   display: block;
 }

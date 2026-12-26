@@ -9,7 +9,7 @@ body{margin:auto;max-width:1120px;padding:0 5% 4rem;color:#17283b;background:#f8
 nav,footer{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap;padding:1.35rem 0;border-bottom:1px solid #ccd7e1}
 strong{margin-right:auto;font-size:1.35rem}a{color:#006953;font-weight:600;text-underline-offset:4px}a:hover{color:#174fbb}
 h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.05em;line-height:1.05;margin:3rem 0 1rem}p{max-width:66ch;color:#425870}
-iframe{width:100%;height:clamp(540px,70vh,800px);background:white;border:1px solid #ccd7e1;border-radius:12px;box-sizing:border-box;margin:1rem 0}
+iframe{display:block;width:100%;background:white;border:0;border-radius:12px;outline:1px solid #ccd7e1;margin:1rem 0}
 footer{border:0;font-size:.94rem} @media(max-width:600px){nav{gap:.7rem;font-size:.86rem}h1{margin-top:2rem}}
 </style>
 </head>
@@ -18,8 +18,15 @@ footer{border:0;font-size:.94rem} @media(max-width:600px){nav{gap:.7rem;font-siz
 <main>
 <h1>Follow a request through your system.</h1>
 <p>Paths turns a Mermaid diagram and a Markdown list into an interactive walkthrough. Try step 4 of <b>Place order</b>, then switch to <b>Cancel order</b> to see how a charge becomes a refund.</p>
-<iframe title="Interactive order platform diagram" src="playground/widget.html?flow=place-order&amp;numbers=1"></iframe>
-<footer><a href="playground/orders.md" download>Download the source</a><a href="playground/place-order.svg">View SVG</a><a href="playground/widget.html">Open widget</a><a href="playground/wiki.html">Preview GitHub Markdown</a><a href="wiki/">Search the wiki</a></footer>
+<script>
+window.addEventListener("message", ({ source, origin, data }) => {
+  const frame = document.querySelector("iframe");
+  if (!frame || origin !== window.origin || source !== frame.contentWindow) return;
+  if (Number.isSafeInteger(data?.pathsHeight) && data.pathsHeight > 0) frame.height = data.pathsHeight;
+});
+</script>
+<iframe name="paths-fit-1" height="520" title="Interactive order platform diagram" src="playground/widget.html?flow=place-order&amp;numbers=1"></iframe>
+<footer><a href="playground/orders.md" download>Download the source</a><a href="playground/place-order.svg">View SVG</a><a href="playground/widget.html">Open widget</a><a href="playground/wiki.html">Preview GitHub Markdown</a><a href="parcel/">Large diagram</a><a href="wiki/">Search the wiki</a></footer>
 </main>
 </body>
 </html>

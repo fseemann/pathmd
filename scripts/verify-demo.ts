@@ -26,7 +26,13 @@ try {
     assert.equal(await p.locator("nav a").count(), files.length);
     assert.equal(await p.locator("nav [aria-current]").count(), 1);
     for (const frame of p.frames().slice(1)) {
-      await frame.locator("#tabs button").first().waitFor();
+      await frame.getByRole("toolbar").waitFor();
+      if (file.startsWith("systems/")) {
+        assert.equal(await frame.locator("aside").isVisible(), false, file);
+        assert.equal(await frame.locator("#tabs").isVisible(), false, file);
+      }
+      assert.equal(await frame.getByLabel("Find node").isVisible(), false, file);
+      assert.ok(await frame.getByLabel("Fit diagram").isVisible(), file);
       diagrams++;
       const buttons = frame.locator("#tabs button");
       for (let i = 1; i < (await buttons.count()); i++) {

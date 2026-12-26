@@ -44,9 +44,9 @@ if (failed.exitCode !== 1 || !error.includes("unknown edge"))
 for (const [format, out] of [
   ["widget", "widget.html"],
   ["html", "orders.html"],
-  ["github-markdown", "wiki.md"],
 ])
-  cli("render", example, "--format", format, "-o", dir + out);
+  cli("render", example, "--format", format, "--toolbar", "zoom,fit", "-o", dir + out);
+cli("render", example, "--format", "github-markdown", "-o", dir + "wiki.md");
 cli("render", example, "--format", "svg", "--all", "-o", dir + "all");
 for (const slug of ["overview", ...flows.map((c) => c.slug)])
   cli(

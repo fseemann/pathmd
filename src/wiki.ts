@@ -10,6 +10,7 @@ import {
 } from "./architecture";
 import { diagnostic, type Diagnostic } from "./diagnostics";
 import { renderHtml } from "./html";
+import type { PresentationOptions } from "./presentation";
 import { wiki } from "./static";
 import { layout } from "./layout";
 import { escapeHtml as esc } from "./escape";
@@ -21,6 +22,7 @@ interface WikiRequest {
   check: boolean;
   single?: boolean;
   allowMultiple?: boolean;
+  presentation?: PresentationOptions;
 }
 interface WikiPage {
   doc: ParsedDocument;
@@ -28,7 +30,7 @@ interface WikiPage {
   pageTitle: string;
 }
 export async function buildWiki(
-  { root, output, format, check, single = false, allowMultiple }: WikiRequest,
+  { root, output, format, check, single = false, allowMultiple, presentation }: WikiRequest,
   { documents, markdown, diagrams, viewer, navigation }: Services,
 ) {
   if (single && !check) throw Error("Single-file analysis does not publish");
@@ -219,12 +221,12 @@ export async function buildWiki(
             stem + (format === "widgets" ? ".html" : ".widget.html");
           await site.write(
             widget,
-            await renderHtml(parsed, model, viewer, true),
+            await renderHtml(parsed, model, viewer, true, undefined, presentation),
           );
           const rel = url(relative(dirname(htmlPath(path)), widget));
           embeds.set(
             block.slot,
-            `<div class="chart"><a target="_blank" rel="noopener" href="${esc(rel)}">Open diagram ↗</a><iframe title="${esc(pageTitle)} diagram ${i + 1}" src="${esc(rel)}" height="${model.flows.length ? Math.max(560, 200 + Math.max(...model.flows.map((c) => c.steps.length)) * 82) : 400}"></iframe></div>`,
+            `<div class="chart"><a target="_blank" rel="noopener" href="${esc(rel)}">Open diagram ↗</a><iframe name="paths-fit-${i + 1}" title="${esc(pageTitle)} diagram ${i + 1}" src="${esc(rel)}" height="520"></iframe></div>`,
           );
         }
         if (!site || format === "widgets") continue;

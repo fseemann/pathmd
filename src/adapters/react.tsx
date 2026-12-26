@@ -30,6 +30,7 @@ function mount(host: ViewerHost) {
   const view: Viewer = {
     render(state, { choose, move, select: set }) {
       highlight(state);
+      if (!flows.length) return;
       const { index, flow, step } = state;
       root.render(
         <>
@@ -96,12 +97,10 @@ function mount(host: ViewerHost) {
             ) : (
               <>
                 <strong>All interactions</strong>
-                {flows.length > 0 && (
-                  <p>
-                    Choose a flow to trace its path. Use the arrow keys to
-                    step through individual calls.
-                  </p>
-                )}
+                <p>
+                  Choose a flow to trace its path. Use the arrow keys to
+                  step through individual calls.
+                </p>
                 {flows.map((c, i) => (
                   <button key={i} className="row" onClick={() => choose(i)}>
                     {c.title} · {c.steps.length} steps →
