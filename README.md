@@ -1,64 +1,64 @@
 # Paths
 
-Paths turns a Mermaid flowchart and a list of calls into a diagram you can embed in Markdown. Use the same source to show the whole system or highlight a single request.
+Paths highlights a request through your own Mermaid flowchart. Give each arrow a name, then list the calls in Markdown in the order they happen.
 
 ## Quick start
 
 ### Embed an SVG in Markdown
 
-After [setup](#setup), export the [order platform](demo/orders.md) as a single image:
+After [setup](#setup), render your Markdown file as an SVG. Here `tracking.md` is the [short example below](#write-your-first-flow). Replace it with your own file path.
 
 ```sh
-./index.ts render demo/orders.md --format svg -o orders.svg
+./index.ts render tracking.md --format svg -o tracking.svg
 ```
 
-Save `orders.svg` next to your Markdown file and reference it like any other image:
+Put the SVG beside the README or wiki page where you want it to appear:
 
 ```markdown
-![Order platform](./orders.svg)
+![Shipment tracking](./tracking.svg)
 ```
 
-To highlight just the checkout path, add `--flow place-order` to the render command. Readers need no JavaScript or Paths installation.
+By default the image shows the whole diagram. Add `--flow track-shipment` to highlight just the calls in the **Track shipment** list.
 
 ### Explore the interactive widget
 
-To let readers switch flows and step through calls, export a self-contained HTML file:
+To let readers step through calls, render the same file as a self-contained HTML widget:
 
 ```sh
-./index.ts render demo/orders.md --format widget --theme dark --numbers --flow place-order -o widget.html
+./index.ts render tracking.md --format widget --numbers -o widget.html
 ```
 
-Open `widget.html` in a browser. Click **4** in **Place order** to see `capture`, then switch to **Cancel order** and click **4** to see `refund`. Both calls go to Payments, but the widget highlights a different arrow for each.
+Open `widget.html` offline or [embed it in a web page](#publishing). Use **←** and **→** to follow the request and **Esc** to see the whole flow. Add more lists to the same diagram and readers can switch between flows, as in this example:
 
 ![Paths widget switching between checkout, cancellation and tracking, then focusing on the charge, refund and carrier lookup](docs/images/paths-widget.gif)
 
-Use **←** and **→** to step through calls or **Esc** to see the whole path. The widget works offline. You can also [embed it in an iframe](#publishing).
-
 ### Publish a walkthrough with `github-markdown`
 
-For a walkthrough readers can open directly on GitHub, generate a Markdown page with collapsible sections and static SVGs:
+For readers browsing a repository on GitHub, generate a Markdown page with a collapsible section for each flow:
 
 ```sh
-./index.ts render demo/orders.md --format github-markdown -o walkthrough.md
+./index.ts render tracking.md --format github-markdown -o walkthrough.md
 ```
 
-Commit `walkthrough.md` and `walkthrough-assets/` together. The page uses relative image links, so it needs no HTML widget or scripts.
+Commit `walkthrough.md` and `walkthrough-assets/` together. The page links to the generated SVGs using relative paths and needs no scripts.
 
 ### Build a searchable wiki
 
-When several pages describe the same system, define the diagram once and link to it from each walkthrough. The [Parcel handbook](demo/wiki/) shares its [order diagram](demo/wiki/systems/orders.md) across [checkout scenarios](demo/wiki/flows/checkout.md).
+Point Paths at a folder of Markdown files to add navigation and search. You can mix ordinary pages with diagrams and [reuse one diagram across pages](#build-a-directory).
 
 ```sh
-./index.ts serve demo/wiki --port 0
+mkdir -p my-docs
+cp tracking.md my-docs/
+./index.ts serve my-docs --port 0
 ```
 
-Open the printed URL and search for **Checkout decisions** to compare successful and declined payments. To publish the handbook as a static site, [build the directory](#build-a-directory).
+Open the printed URL. Edit a page to see the preview reload. When you’re ready to publish, run `./index.ts build my-docs --out dist/wiki`.
 
 ![Parcel handbook with page search, navigation and the declined-card flow selected on the Checkout decisions page](docs/images/parcel-handbook.png)
 
-### How the Markdown works
+### Write your first flow
 
-Name each arrow in Mermaid, then use those names in a list marked with `<!-- paths:flow -->`. The list sets the order of the calls. Save this example as `tracking.md`:
+Save this as `tracking.md`. The names before `@` identify arrows. The list after `<!-- paths:flow -->` references those names and sets the step order.
 
 ````markdown
 # Shipment tracking
@@ -78,19 +78,21 @@ flowchart LR
 3. `lookup` Fetch the latest scan from the carrier.
 ````
 
-Run `./index.ts render tracking.md --format svg -o tracking.svg` to export your diagram. See [Authoring](#authoring) for more examples and [Export options](#diagram-presentation-and-export) for styling and step selection.
+Use your own node names, arrow IDs and descriptions. The heading **Track shipment** becomes `track-shipment` for `--flow`. See [Authoring](#authoring) for the full syntax.
 
 ## CLI usage
+
+Replace `tracking.md`, `my-docs/` and the node ID `Shipping` with your own file, directory and Mermaid node ID.
 
 After [setup](#setup), run `./index.ts COMMAND [arguments] [options]` from the checkout. Use `./index.ts --help` (or `-h`) for the command list and `./index.ts render --help` for a command’s options and an example. Help needs no input and writes no files.
 
 | Task | Example |
 | --- | --- |
-| [Preview a wiki](#authoring-loop) on an available port | `./index.ts serve demo/wiki --port 0` |
-| Check a wiki and fail on warnings | `./index.ts validate demo/wiki --strict` |
-| Find a node by its Mermaid ID | `./index.ts inspect demo/wiki --node Payments` |
-| [Build a wiki](#build-a-directory) into a dedicated output directory | `./index.ts build demo/wiki --out dist/wiki` |
-| [Render one document](#diagram-presentation-and-export) as interactive HTML | `./index.ts render demo/orders.md -o orders.html` |
+| [Preview a wiki](#authoring-loop) on an available port | `./index.ts serve my-docs --port 0` |
+| Check a wiki and fail on warnings | `./index.ts validate my-docs --strict` |
+| Find a node by its Mermaid ID | `./index.ts inspect my-docs --node Shipping` |
+| [Build a wiki](#build-a-directory) into a dedicated output directory | `./index.ts build my-docs --out dist/wiki` |
+| [Render one document](#diagram-presentation-and-export) as interactive HTML | `./index.ts render tracking.md -o tracking.html` |
 
 Use `--format widget` for a single document and `--format widgets` for a directory. `build` replaces the contents of its managed output directory on rebuild, so keep it separate from your sources.
 
@@ -99,10 +101,10 @@ Use `--format widget` for a single document and `--format widgets` for a directo
 After setup, try these commands from the checkout:
 
 ```sh
-./index.ts serve demo/wiki --port 3000
-./index.ts validate demo/wiki --strict --format json
-./index.ts inspect demo/wiki --node Payments
-./index.ts inspect demo/wiki --format json > architecture.json
+./index.ts serve my-docs --port 3000
+./index.ts validate my-docs --strict --format json
+./index.ts inspect my-docs --node Shipping
+./index.ts inspect my-docs --format json > architecture.json
 ```
 
 Open the printed loopback address, select a step and edit a Markdown file. Preview watches the directory, reuses unchanged Markdown and Mermaid geometry, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
@@ -148,16 +150,15 @@ Open the printed loopback address, select a step and edit a Markdown file. Previ
 After setup, run from the project root:
 
 ```sh
-./index.ts validate demo/wiki
-./index.ts build demo/wiki --out public/wiki
-./index.ts build demo/wiki --format github-markdown --out dist/github
-./index.ts build demo/wiki --format widgets --out dist/widgets
-bun scripts/verify-demo.ts
+./index.ts validate my-docs
+./index.ts build my-docs --out dist/wiki
+./index.ts build my-docs --format github-markdown --out dist/github
+./index.ts build my-docs --format widgets --out dist/widgets
 ```
 
-Open `public/wiki/index.html` or serve the entire output tree. HTML builds rewrite relative Markdown links, group pages by folder and include a client-side search over all pages. The start page is `index.md`, `Home.md`, `README.md` or the first page found, in that order. GitHub Markdown builds keep source paths and create adjacent SVG asset folders. Widget builds emit HTML for diagrams only. Use separate, dedicated output folders outside the input: a successful rebuild replaces **all** contents of a Paths-managed output folder, including manual edits. Failed builds leave the previous version intact.
+Open `dist/wiki/index.html` or serve the entire output tree. HTML builds rewrite relative Markdown links, group pages by folder and include a client-side search over all pages. The start page is `index.md`, `Home.md`, `README.md` or the first page found, in that order. GitHub Markdown builds keep source paths and create adjacent SVG asset folders. Widget builds emit HTML for diagrams only. Use separate, dedicated output folders outside the input: a successful rebuild replaces **all** contents of a Paths-managed output folder, including manual edits. Failed builds leave the previous version intact.
 
-A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Marked flows belong to the preceding diagram or shared reference until the next diagram or reference. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. See `demo/wiki/flows/checkout.md`. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
+A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Marked flows belong to the preceding diagram or shared reference until the next diagram or reference. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
 
 ## Setup
 
@@ -166,23 +167,11 @@ With Bun 1.5+ and Chromium system libraries available:
 ```sh
 bun install --frozen-lockfile
 bunx playwright install chromium --only-shell
-bun run verify
 # Use the local CLI without installing a global command:
 paths() { bun index.ts "$@"; }
 ```
 
-Run these examples from the project directory (or use `./index.ts` instead of `paths`):
-
-```sh
-paths validate demo/orders.md
-paths render demo/orders.md -o orders.html
-paths render demo/orders.md --format widget -o widget.html
-paths render demo/orders.md --format widget --flow cancel-order -o cancel.html
-paths render demo/orders.md --format svg -o overview.svg
-paths render demo/orders.md --format svg --flow place-order -o checkout.svg
-paths render demo/orders.md --format svg --all -o diagrams/
-paths render demo/orders.md --format github-markdown -o wiki.md
-```
+To check the [sample file](#write-your-first-flow) before exporting, run `paths validate tracking.md`. Substitute the path to your own Markdown file to check it instead.
 
 `validate` loads the Mermaid parser in headless Chromium without rendering or writing diagrams. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
 
@@ -199,11 +188,11 @@ The default build uses minification and Bun 1.5’s experimental runtime trimmin
 Use the same Markdown for an interactive widget and an illustrated walkthrough. Steps are one-based; their order is taken from the list, not the order of the Mermaid arrows.
 
 ```sh
-paths render demo/orders.md --format widget --flow cancel-order \
-  --mode progress --step 4 --numbers --theme dark --controls compact -o cancel.html
-paths render demo/orders.md --format svg --flow cancel-order \
-  --preset documented --theme print -o cancellation.svg
-paths render demo/orders.md --format svg --all --steps --mode progress \
+paths render tracking.md --format widget --flow track-shipment \
+  --mode progress --step 2 --numbers --theme dark --controls compact -o tracking.html
+paths render tracking.md --format svg --flow track-shipment \
+  --preset documented --theme print -o tracking.svg
+paths render tracking.md --format svg --all --steps --mode progress \
   --preset documented --out dist/walkthrough
 ```
 
@@ -219,9 +208,9 @@ paths render demo/orders.md --format svg --all --steps --mode progress \
 | `--toolbar all\|none\|find,zoom,fit` | Show all toolbar tools (default), none, or a comma-separated subset in HTML and widgets. `zoom` includes both buttons. |
 | `--preset diagram\|annotated\|documented` | Static images only. The default has no visible framing. Annotated adds a title and numbers. Documented adds the introductory paragraph after the use-case heading and a step legend. |
 
-Choose `--flow SLUG` when specifying a single step. For SVGs, `--steps` with either `--all` or `--flow SLUG` writes a directory, not a single file. Each flow gets `SLUG/overview.svg` and numbered files such as `cancel-order/04-refund.svg`. `--all` includes the architecture overview as well. `manifest.json` lists the generated relative SVG paths. `--all` without `--steps` retains the original flat filenames. Use a fresh directory or consult the manifest; these exports do not delete older files.
+Choose `--flow SLUG` when specifying a single step. For SVGs, `--steps` with either `--all` or `--flow SLUG` writes a directory, not a single file. Each flow gets `SLUG/overview.svg` and numbered files such as `track-shipment/02-track.svg`. `--all` includes the architecture overview as well. `manifest.json` lists the generated relative SVG paths. `--all` without `--steps` retains the original flat filenames. Use a fresh directory or consult the manifest; these exports do not delete older files.
 
-Widget URL settings override the initial selection, for example `?flow=cancel-order&step=4&mode=progress&numbers=1&theme=dark&controls=compact`. Click a numbered badge or an edge in the selected flow to follow it. Click again to cycle repeated interactions. Escape returns to the entire path. An isolated image is a visual filter, not redaction: hidden elements remain in the file.
+Widget URL settings override the initial selection, for example `?flow=track-shipment&step=2&mode=progress&numbers=1&theme=dark&controls=compact`. Click a numbered badge or an edge in the selected flow to follow it. Click again to cycle repeated interactions. Escape returns to the entire path. An isolated image is a visual filter, not redaction: hidden elements remain in the file.
 
 Use `--toolbar zoom,fit` to omit Find node or `--toolbar none` to hide the toolbar while keeping flow tabs and steps. Override the exported setting with `?toolbar=find,fit` or `?toolbar=all`. Keyboard shortcuts, panning, pinch zoom and automatic step focus still work. `--controls none` hides the toolbar as well as flow controls.
 
@@ -250,8 +239,8 @@ Blank lines are fine. The next block must be one list. Unordered lists can use `
 ## Publishing
 
 - HTML includes the original Markdown as a download. A widget includes the diagram and all flow steps but not the surrounding wiki prose. Both work offline. `--flow` sets the initial selection, not an access restriction. Use left/right to navigate and Escape to reset the step.
-- Override defaults with `widget.html?flow=cancel-order&step=4` (steps start at 1). Additional settings: `theme=dark`, `mode=compact`, `controls=false`. Embed on sites allowing iframes: `<iframe src="widget.html?flow=track-shipment" title="Tracking" width="100%" height="720" sandbox="allow-scripts"></iframe>`.
-- SVG defaults to the unhighlighted overview. `--all` creates `overview.svg` plus an SVG per flow. Copy `wiki.md` **and** `wiki-assets/` together into a wiki repository. Its collapsible sections use relative image references and no scripts. Keep generated files separate from inputs. Existing output files are replaced.
+- Override defaults with `widget.html?flow=track-shipment&step=2` (steps start at 1). Additional settings: `theme=dark`, `mode=progress`, `controls=compact`. Embed on sites allowing iframes: `<iframe src="widget.html?flow=track-shipment" title="Tracking" width="100%" height="720" sandbox="allow-scripts"></iframe>`.
+- SVG defaults to the unhighlighted overview. `--all` creates `overview.svg` plus an SVG per flow. Copy `walkthrough.md` **and** `walkthrough-assets/` together into a wiki repository. Its collapsible sections use relative image references and no scripts. Keep generated files separate from inputs. Existing output files are replaced.
 - `bun run build` generates `public/index.html` and `public/playground/`. Serve the latter directory as a static site or open its index locally. The playground compares prebuilt CLI outputs, including captured validation results; it doesn't run arbitrary commands. The GitHub view is a local Markdown preview, not a live GitHub session.
 
 `bun run verify` type-checks, rebuilds, runs CLI integration and Chromium tests, and smoke-tests the original viewer. Run `PLAYGROUND=https://your-host/path/ bun test tests/playground.test.ts` to verify a deployment. `src/adapters/browser.ts` detects the homeserver's optional rootless browser libraries.
