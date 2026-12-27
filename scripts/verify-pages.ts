@@ -10,11 +10,22 @@ try {
   const errors: string[] = [];
   p.on("pageerror", e => errors.push(e.message));
   const bar = p.locator("paths-bar");
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 320]) {
     await p.setViewportSize({ width, height: 820 });
-    for (const file of ["index.html", "playground/index.html", "wiki/flows/receipt.html", "parcel/index.html", "parcel/parcel.html", "playground/widget.html", "playground/wiki.html"]) {
+    let heading: (string | number)[] | undefined;
+    for (const file of ["index.html", "playground/index.html", "wiki/index.html", "wiki/flows/receipt.html", "parcel/index.html", "parcel/parcel.html", "parcel/vertical.html", "parcel/isolate.html", "playground/orders.html", "playground/widget.html", "playground/wiki.html"]) {
       await p.goto(new URL(file, base).href);
       assert.equal(await bar.count(), 1, file);
+      assert.ok((await bar.boundingBox())!.height <= 70, file);
+      assert.equal(await p.locator('script[src*="navigation.js?v="]').count(), 1, file);
+      assert.deepEqual(await bar.locator(".menu a").allTextContents(), ["Order widget", "Delivery map", "Parcel handbook"], file);
+      const title = await p.locator("h1").first().evaluate(el => {
+        const { x, y } = el.getBoundingClientRect();
+        return [Math.round(x), Math.round(y), getComputedStyle(el).font];
+      });
+      heading ??= title;
+      assert.deepEqual(title, heading, file);
+      assert.equal(await p.getByText(/Architecture wiki/).count(), 0, file);
       assert.equal(await bar.locator("[aria-current=page]").count(), 1, file);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
       await p.evaluate(() => window.scrollTo(0, 500));
@@ -43,7 +54,6 @@ try {
       }
     }
     await bar.locator("summary").click();
-    assert.deepEqual(await bar.locator(".menu a").allTextContents(), ["Order widget", "Delivery map", "Parcel handbook"]);
     await bar.getByText("Delivery map", { exact: true }).click();
     await p.getByRole("heading", { name: "Delivery map" }).waitFor();
     await bar.getByText("Playground", { exact: true }).click();

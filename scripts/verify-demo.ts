@@ -22,7 +22,7 @@ try {
   for (const file of files) {
     const url = new URL(file.replace(/\.md$/, ".html"), base);
     await p.goto(url.href);
-    titles.add(await p.locator("article h1").first().innerText());
+    titles.add(await p.locator(".site-title h1, article h1").first().innerText());
     assert.equal(await p.locator("nav a").count(), files.length);
     assert.equal(await p.locator("nav [aria-current]").count(), 1);
     for (const frame of p.frames().slice(1)) {
