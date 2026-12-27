@@ -24,7 +24,7 @@ for (const host of ["wiki", "showcase"]) {
           return route.fulfill({ path: dir + "/site" + pathname });
         });
         await page.goto("https://paths.test/index.html");
-        expect(await page.getByText("Large diagram").getAttribute("href")).toBe("parcel/");
+        expect(await page.getByText("Delivery map").getAttribute("href")).toBe("parcel/");
       } else {
         await page.goto(pathToFileURL(index).href);
       }

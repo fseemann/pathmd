@@ -1,6 +1,6 @@
 # Paths
 
-[Try it live](https://fseemann.github.io/paths/) · [Playground](https://fseemann.github.io/paths/playground/) · [Example wiki](https://fseemann.github.io/paths/wiki/)
+[Try it live](https://fseemann.github.io/paths/) · [Playground](https://fseemann.github.io/paths/playground/) · [Examples](#examples)
 
 Paths highlights a request through your own Mermaid flowchart. Give each arrow a name, then list the calls in Markdown in the order they happen.
 
@@ -124,15 +124,20 @@ Open the printed loopback address, select a step and edit a Markdown file. Previ
 
 `inspect` adds `architecture.documents`, `architecture.diagrams` and `architecture.dependencies`. Each diagram occurrence has an `id` and `definition` (`path#Lline`); these are source locations, not persistent identifiers. Counts include diagram occurrences. Node queries match exact local IDs and return separate `matches` per occurrence, not a merged global component. Steps retain their source locations. No rendered SVG is included.
 
+## Examples
+
+| Live example | What to try | Source |
+| --- | --- | --- |
+| [Order widget](https://fseemann.github.io/paths/playground/widget.html) | Compare step 4 in **Place order** and **Cancel order**. The playground uses this same file. | [demo/orders.md](demo/orders.md) |
+| [Delivery map](https://fseemann.github.io/paths/parcel/) | Switch layouts or isolate one flow in a large diagram. | [demo/parcel.md](demo/parcel.md) |
+| [Parcel handbook](https://fseemann.github.io/paths/wiki/) | Search the wiki and follow links from walkthroughs to shared diagrams. | [demo/wiki/](demo/wiki/) |
+
 ## Code structure
 
 - `index.ts` — executable CLI entry point.
 - `src/` — compiler, viewer and library adapters.
 - `tests/` — automated tests and browser harness.
 - `scripts/` — playground build and end-to-end verification commands.
-- `demo/orders.md` — standalone example and playground input.
-- `demo/parcel.md` — larger navigation example. `bun run build` generates horizontal, vertical and isolated views under `public/parcel/`.
-- `demo/wiki/` — Parcel handbook; build this directory, not the parent.
 - `docs/adr/` — architecture decisions.
 
 `src/runtime.ts` wires the CLI to the implementations in `src/adapters/`. To test a different backend, pass a `Services` object to `buildWiki` instead of changing the CLI. `tests/ports.test.ts` shows an in-memory build.

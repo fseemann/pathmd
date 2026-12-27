@@ -43,7 +43,11 @@ try {
       }
     }
     await bar.locator("summary").click();
-    await bar.getByText("All SVGs", { exact: true }).click();
+    assert.deepEqual(await bar.locator(".menu a").allTextContents(), ["Order widget", "Delivery map", "Parcel handbook"]);
+    await bar.getByText("Delivery map", { exact: true }).click();
+    await p.getByRole("heading", { name: "Delivery map" }).waitFor();
+    await bar.getByText("Playground", { exact: true }).click();
+    await p.getByRole("button", { name: "All SVGs" }).click();
     await p.locator(".gallery img").first().waitFor();
     assert.equal(await p.locator(".gallery img").count(), 4);
   }

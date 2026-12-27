@@ -1,4 +1,4 @@
-# Parcel · From checkout to delivery
+# Delivery map
 
 A marketplace runs eight flows on one platform. Arrows represent requests or event deliveries, not responses. Follow a paid order from checkout to the carrier, or select a shorter path to see which systems it bypasses.
 
