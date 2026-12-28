@@ -83,6 +83,69 @@ async function active(frame: FrameLocator, edges: string[], nodes: string[]) {
   ).toEqual([...nodes].sort());
 }
 
+test("standalone render keeps both diagrams and routes repeated flow names locally", async () => {
+  const file = join(input, "index.md");
+  for (const args of [["validate", file], ["render", file, "-o", join(root, "page.html")]]) {
+    const result = cli(...args);
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+  }
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    await page.goto(url("page.html"));
+    const first = page.frameLocator("iframe").first();
+    const second = page.frameLocator("iframe").nth(1);
+    await first.locator("button[data-edge=process]").click();
+    await page.locator("button.show-flow").last().click();
+    await second.getByRole("button", { name: "Retry", pressed: true }).waitFor();
+    await active(second, ["process"], ["Shipping", "Carrier"]);
+    await active(first, ["process"], ["Orders", "Payment"]);
+  } finally {
+    await browser.close();
+  }
+}, 30000);
+
+test("multi-chart widgets honor URL selection and fit their content", async () => {
+  const result = cli("render", join(input, "index.md"), "--format", "widget", "-o", join(root, "widget.html"));
+  expect(result.exitCode, result.stderr.toString()).toBe(0);
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    await page.goto(url("widget.html") + "?flow=retry");
+    expect(await page.locator("header,h1,button.show-flow").count()).toBe(0);
+    await active(page.frameLocator("iframe").first(), ["submit"], ["Customer", "Orders"]);
+    await active(page.frameLocator("iframe").nth(1), ["process"], ["Shipping", "Carrier"]);
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("iframe")).every(frame =>
+      Math.abs(frame.clientHeight - frame.contentDocument!.querySelector("main")!.getBoundingClientRect().height) <= 1));
+  } finally {
+    await browser.close();
+  }
+}, 30000);
+
+test("standalone exports never overwrite another chart's snapshots", async () => {
+  const file = join(input, "index.md");
+  for (const [format, target] of [["github-markdown", "export.md"], ["svg", "map.svg"]]) {
+    const r = cli("render", file, "--format", format, "-o", join(root, target));
+    expect(r.exitCode, r.stderr.toString()).toBe(0);
+  }
+  const text = await Bun.file(join(root, "export.md")).text();
+  expect(text).not.toContain("```mermaid");
+  for (const [suffix, node] of [["", "Customer"], ["-2", "Warehouse"]]) {
+    const ref = `export${suffix}-assets/retry.svg`;
+    expect(text).toContain(`(${ref})`);
+    for (const path of [ref, `map${suffix}.svg`])
+      expect(await Bun.file(join(root, path)).text()).toContain(node);
+  }
+  const batch = cli("render", file, "--format", "svg", "--all", "--steps", "-o", join(root, "steps"));
+  expect(batch.exitCode, batch.stderr.toString()).toBe(0);
+  const manifest = await Bun.file(join(root, "steps/manifest.json")).json();
+  expect(manifest.files).toContain("diagram-1/retry/01-submit.svg");
+  expect(manifest.files).toContain("diagram-2/retry/01-process.svg");
+  for (const path of manifest.files) expect(await Bun.file(join(root, "steps", path)).exists()).toBe(true);
+}, 30000);
+
 test("two inline diagrams isolate tabs, reused edge IDs, selections and resets", async () => {
   const valid = cli("validate", input);
   expect(valid.exitCode, valid.stderr.toString()).toBe(0);
@@ -220,6 +283,7 @@ for (const [flow, foreign] of [
     );
     for (const args of [
       ["validate", bad],
+      ["validate", join(bad, "invalid.md")],
       ["build", bad, "--out", join(root, foreign + "-site")],
     ]) {
       const r = cli(...args);
@@ -228,5 +292,8 @@ for (const [flow, foreign] of [
         `invalid.md: ${flow}: unknown edge ${foreign}`,
       );
     }
+    const render = cli("render", join(bad, "invalid.md"), "-o", join(root, foreign + ".html"));
+    expect(render.exitCode).toBe(1);
+    expect(render.stderr.toString()).toContain(`${flow}: unknown edge ${foreign}`);
   }, 20000);
 }

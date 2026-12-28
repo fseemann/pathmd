@@ -14,12 +14,57 @@ export interface ViewerHost {
   };
   bind(flows: Flow[], actions: Actions): void;
 }
+function bindDownload(source?: string) {
+  const download = document.getElementById("download");
+  if (download && source !== undefined)
+    download.onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([source], { type: "text/markdown" }));
+      a.download = "architecture.md";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+}
+
+// Keep Mermaid IDs isolated, but ship the viewer bundle only once per file.
+export function mountCollection() {
+  const collection = document.getElementById("collection");
+  if (!collection) return false;
+  const { source, theme } = JSON.parse(collection.textContent!);
+  bindDownload(source);
+  const settings = new URLSearchParams(location.search);
+  document.body.dataset.theme = themes.find(t => t === settings.get("theme")) ?? theme ?? "light";
+  const script = document.getElementById("viewer")!;
+  script.dataset.query = settings.toString();
+  const frames: HTMLIFrameElement[] = [];
+  let current: HTMLIFrameElement | undefined;
+  for (const element of document.querySelectorAll("iframe[data-content],button.show-flow")) {
+    if (element instanceof HTMLIFrameElement) {
+      current = element;
+      frames.push(element);
+      element.srcdoc = element.dataset.content + script.outerHTML + "</body></html>";
+      delete element.dataset.content;
+    } else if (current && element instanceof HTMLButtonElement) {
+      const frame = current;
+      element.onclick = () => {
+        frame.contentWindow?.postMessage({ pathsFlow: element.dataset.flow }, "*");
+        frame.scrollIntoView();
+      };
+    }
+  }
+  window.addEventListener("message", ({ source, data }) => {
+    if (!Number.isFinite(data?.pathsHeight) || data.pathsHeight <= 0) return;
+    for (const frame of frames)
+      if (frame.contentWindow === source) frame.height = String(data.pathsHeight);
+  });
+  return true;
+}
+
 export const dom: ViewerHost = {
   read: () => JSON.parse(document.getElementById("model")!.textContent!),
   configure(model) {
-    const { source } = model;
     const opts = (model.presentation ??= {});
-    const settings = new URLSearchParams(location.search);
+    const settings = new URLSearchParams(document.currentScript?.getAttribute("data-query") ?? location.search);
     const main = document.querySelector("main")!;
     opts.theme =
       themes.find((t) => t === settings.get("theme")) ?? opts.theme ?? "light";
@@ -43,17 +88,7 @@ export const dom: ViewerHost = {
     const map = canvas.querySelector("svg")!;
     const toolbar = parseToolbar(settings.get("toolbar")) ?? opts.toolbar;
     const viewport = mountViewport(canvas, layout, toolbar);
-    const download = document.getElementById("download");
-    if (download && source !== undefined)
-      download.onclick = () => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(
-          new Blob([source], { type: "text/markdown" }),
-        );
-        a.download = "architecture.md";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      };
+    bindDownload(model.source);
     return {
       tabs: document.getElementById("tabs")!,
       sidebar: document.querySelector("aside")!,
@@ -101,6 +136,12 @@ export const dom: ViewerHost = {
       if (e.key === "Escape") select(-1);
     };
     window.addEventListener("keydown", key);
+    if (location.href === "about:srcdoc")
+      window.addEventListener("message", ({ source, data }) => {
+        if (source !== parent) return;
+        const index = flows.findIndex(f => f.slug === data?.pathsFlow);
+        if (index >= 0) choose(index);
+      });
     for (const link of document.querySelectorAll<HTMLButtonElement>("button.show-flow")) {
       const i = flows.findIndex((flow) => flow.slug === link.dataset.flow);
       if (i < 0) continue;

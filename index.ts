@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 import { inspect } from "./src/inspect";
-import { compile, SourceError } from "./src/model";
+import { compileDocument, SourceError } from "./src/model";
 import { options, help } from "./src/options";
 import { staticFiles } from "./src/static";
 import { runtime, preview } from "./src/runtime";
 import { serve } from "./src/serve";
 import { build } from "./src/build";
-import { renderHtml } from "./src/html";
+import { renderDocument } from "./src/html";
 async function main() {
   const args = Bun.argv.slice(2);
   if (args.includes("--help") || args.includes("-h"))
@@ -20,29 +20,19 @@ async function main() {
     process.exitCode = exitCode;
     return;
   }
-  const { file, out, format, flow, all, presentation } = options(args);
+  const { file, out, format, presentation } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
   const doc = markdown.parse(await documents.read(file));
-  const model = await compile(
+  const sections = await compileDocument(
     doc,
     diagrams,
     capture ? "snapshots" : "interactive",
-    "standalone",
     presentation,
   );
-  const { flows, edgeCount } = model;
   if (capture) {
-    const files = staticFiles(
-      doc,
-      model,
-      out,
-      format,
-      all,
-      flow,
-      presentation.steps,
-    );
+    const files = staticFiles(sections, out, format, presentation);
     await documents.writeFiles(files, file);
     for (const path of files.keys()) console.log(path);
     return;
@@ -51,12 +41,14 @@ async function main() {
     new Map([
       [
         out,
-        await renderHtml(doc, model, viewer, widget, flow, presentation),
+        await renderDocument(doc, sections, viewer, widget),
       ],
     ]),
     file,
   );
-  console.log(`${out}: ${flows.length} flows, ${edgeCount} edges`);
+  const flows = sections.reduce((n, s) => n + s.model.flows.length, 0);
+  const edges = sections.reduce((n, s) => n + s.model.edgeCount, 0);
+  console.log(`${out}: ${flows} flows, ${edges} edges`);
 }
 main().catch((e) => {
   const location = e instanceof SourceError && !e.inDiagram ? `line ${e.line}, column ${e.column}: ` : "";

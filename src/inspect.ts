@@ -44,7 +44,6 @@ export async function inspect(args: string[], services: Services) {
         output: "",
         format: "html",
         single: !services.documents.isDirectory(root),
-        allowMultiple: command === "inspect",
       },
       services,
     ));

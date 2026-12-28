@@ -1,37 +1,37 @@
-import type { DiagramModel, DocumentModel, Span } from "./model";
-import { join, dirname, basename } from "node:path";
+import type { CompiledSection, DiagramModel, DocumentModel, Span } from "./model";
+import type { ExportOptions } from "./presentation";
+import { join, dirname, basename, extname } from "node:path";
 import { escapeHtml } from "./escape";
 export function staticFiles(
-  doc: DocumentModel,
-  model: DiagramModel,
+  sections: CompiledSection[],
   out: string,
   format: string,
-  all: boolean,
-  slug = "overview",
-  steps = false,
+  { all, flow: slug = "overview", steps }: ExportOptions,
 ) {
-  const images = model.images;
   const files = new Map<string, string>();
-  if (format === "svg" && !all && !steps) files.set(out, images[slug]);
-  else {
-    const folder =
-      format === "svg"
-        ? out
-        : join(dirname(out), basename(out, ".md") + "-assets");
-    for (const [id, svg] of Object.entries(images))
-      files.set(join(folder, id + ".svg"), svg);
-    if (steps)
-      files.set(
-        join(folder, "manifest.json"),
-        JSON.stringify(
-          { version: 1, files: Object.keys(images).map((id) => id + ".svg") },
-          null,
-          2,
-        ) + "\n",
-      );
-    if (format === "github-markdown")
-      files.set(out, wiki(doc, model, basename(folder)));
+  const chunks: string[] = [];
+  const manifest: string[] = [];
+  const matches = sections.filter(s => slug === "overview" || s.presentation.flow === slug);
+  for (const [i, { doc, model, range }] of matches.entries()) {
+    const suffix = i ? `-${i + 1}` : "";
+    if (format === "svg" && !all && !steps) {
+      const ext = extname(out);
+      const path = i ? join(dirname(out), basename(out, ext) + suffix + ext) : out;
+      files.set(path, model.images[slug]);
+      continue;
+    }
+    const markdown = format === "github-markdown";
+    const folder = markdown ? join(dirname(out), basename(out, ".md") + suffix + "-assets") : out;
+    const prefix = !markdown && matches.length > 1 ? `diagram-${i + 1}/` : "";
+    for (const [id, svg] of Object.entries(model.images)) {
+      const name = `${prefix}${id}.svg`;
+      files.set(join(folder, name), svg);
+      if (steps) manifest.push(name);
+    }
+    if (markdown) chunks.push(wiki(doc, model, basename(folder), range));
   }
+  if (steps) files.set(join(out, "manifest.json"), JSON.stringify({ version: 1, files: manifest }, null, 2) + "\n");
+  if (chunks.length) files.set(out, chunks.join("\n"));
   return files;
 }
 export function wiki(

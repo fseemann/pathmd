@@ -95,15 +95,13 @@ test("collects independent diagnostics with original locations, suggestions and 
       .sort(),
   ).toEqual([3, 5, 8, 9]);
 }, 15000);
-test("only standalone validation rejects multiple diagrams", async () => {
+test("standalone and directory validation count both overview diagrams", async () => {
   const root = dir + "/multiple";
   const file = root + "/pair.md";
   await Bun.write(file, graph + "\n\n" + graph);
   expect(json(0, "inspect", file).summary.diagrams).toBe(2);
   expect(json(0, "validate", root).summary.diagrams).toBe(2);
-  expect(json(1, "validate", file).diagnostics).toContainEqual(
-    expect.objectContaining({ code: "P005", severity: "error" }),
-  );
+  expect(json(0, "validate", file).summary).toMatchObject({ diagrams: 2, flows: 0 });
 }, 15000);
 test("strict promotes warnings but not info; warnings can be disabled", async () => {
   const file = dir + "/flow.md";

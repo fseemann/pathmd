@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
-import { dom, type ViewerHost } from "./dom";
+import { dom, mountCollection, type ViewerHost } from "./dom";
 import { startViewer, type Viewer } from "../viewer";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
@@ -116,4 +116,4 @@ function mount(host: ViewerHost) {
   };
   host.bind(flows, startViewer(model, view, { slug, step: initial }));
 }
-mount(dom);
+if (!mountCollection()) mount(dom);

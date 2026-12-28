@@ -1,10 +1,47 @@
-import type { DiagramModel, ViewerModel } from "./model";
+import type { CompiledSection, DiagramModel, ViewerModel } from "./model";
 import type { ParsedDocument, ViewerAssets } from "./ports";
 import { escapeHtml } from "./escape";
+const header = `<header><b>⌘ &nbsp; PATHS</b> / Architecture wiki <button id="download">↓ Markdown</button></header>`;
+
+function page(title: string, css: string, widget: boolean, body: string, id: string, data: object) {
+  const json = JSON.stringify(data).replaceAll("<", "\\u003c");
+  const style = widget ? "main{width:100%;padding:0}body{background:transparent}" : "";
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${widget ? "Paths diagram" : escapeHtml(title)}</title><style>${css}${style}</style><body><main>${body}</main><script type="application/json" id="${id}">${json}</script>`;
+}
+
+export async function renderDocument(doc: ParsedDocument, sections: CompiledSection[], viewer: ViewerAssets, widget: boolean) {
+  const { model, presentation } = sections[0];
+  if (sections.length === 1) return renderHtml(doc, model, viewer, widget, presentation.flow, presentation);
+  const { css, script } = await viewer.load();
+  const embeds = new Map<number, string>();
+  const flowLinks = new Map<number, string>();
+  for (const [i, part] of sections.entries()) {
+    const { model, presentation } = part;
+    const content = diagramPage(doc, model, css, true, presentation.flow, presentation);
+    embeds.set(part.doc.diagrams[0].slot, `<iframe title="Diagram ${i + 1}" name="paths-fit-${i + 1}" height="520" data-content="${escapeHtml(content)}"></iframe>`);
+    model.flows.forEach((f, j) => flowLinks.set(part.doc.flowBlocks[j].list!.start, f.slug));
+  }
+  const body = widget ? [...embeds.values()].join("") : header + doc.html({ embeds, flowLinks });
+  const data = { source: widget ? undefined : doc.source, theme: presentation.theme };
+  return page(doc.title, css + "iframe{display:block;width:100%;border:0}", widget, body, "collection", data) +
+    `<script id="viewer">${script}</script></body></html>`;
+}
 export async function renderHtml(
   doc: ParsedDocument,
   model: DiagramModel,
   viewer: ViewerAssets,
+  widget: boolean,
+  flow?: string,
+  presentation?: ViewerModel["presentation"],
+) {
+  const { css, script } = await viewer.load();
+  return diagramPage(doc, model, css, widget, flow, presentation) + `<script>${script}</script></body></html>`;
+}
+
+function diagramPage(
+  doc: ParsedDocument,
+  model: DiagramModel,
+  css: string,
   widget: boolean,
   flow?: string,
   presentation?: ViewerModel["presentation"],
@@ -14,19 +51,16 @@ export async function renderHtml(
   const panel = `<section><div id="tabs"></div><div class="layout"><div class="canvas">${svg}</div><aside></aside></div></section>`;
   const html = widget
     ? panel
-    : `<header><b>⌘ &nbsp; PATHS</b> / Architecture wiki <button id="download">↓ Markdown</button></header>` +
+    : header +
       doc.html({
         embeds: new Map([[diagrams[0].slot, panel]]),
         flowLinks: new Map(flows.map((f, i) => [doc.flowBlocks[i].list!.start, f.slug])),
       });
-  const data = JSON.stringify({
+  return page(doc.title, css, widget, html, "model", {
     flows: flows.map(({ title, slug, steps }) => ({ title, slug, steps })),
     presentation,
     edges,
     source: widget ? undefined : source,
     flow,
-  } satisfies ViewerModel).replaceAll("<", "\\u003c");
-  const title = widget ? "Paths diagram" : escapeHtml(doc.title);
-  const { css, script } = await viewer.load();
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${css}${widget ? "main{width:100%;padding:0}body{background:transparent}" : ""}</style><body><main>${html}</main><script type="application/json" id="model">${data}</script><script>${script}</script></body></html>`;
+  } satisfies ViewerModel);
 }

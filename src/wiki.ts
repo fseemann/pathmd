@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative } from "node:path";
 import type { Services, SiteWriter, ParsedDocument } from "./ports";
-import { readDiagram, readFlows, SourceError, type Graph } from "./model";
+import { diagramSection, readDiagram, readFlows, SourceError, type Graph } from "./model";
 import {
   addDiagram,
   diagramError,
@@ -21,7 +21,6 @@ interface WikiRequest {
   format: "html" | "widgets" | "github-markdown";
   check: boolean;
   single?: boolean;
-  allowMultiple?: boolean;
   presentation?: PresentationOptions;
 }
 interface WikiPage {
@@ -30,7 +29,7 @@ interface WikiPage {
   pageTitle: string;
 }
 export async function buildWiki(
-  { root, output, format, check, single = false, allowMultiple, presentation }: WikiRequest,
+  { root, output, format, check, single = false, presentation }: WikiRequest,
   { documents, markdown, diagrams, viewer, navigation }: Services,
 ) {
   if (single && !check) throw Error("Single-file analysis does not publish");
@@ -89,9 +88,9 @@ export async function buildWiki(
           slot: diagram.slot,
           shared: false,
         }));
-        if (single && (!blocks.length || (!allowMultiple && blocks.length > 1)))
+        if (single && !blocks.length)
           diagnostics.push(
-            diagnostic("P005", path, "Provide exactly one Mermaid flowchart"),
+            diagnostic("P005", path, "Provide at least one Mermaid flowchart"),
           );
         const links = new Map<number, string>();
         for (const [index, link] of doc.links.entries()) {
@@ -175,11 +174,7 @@ export async function buildWiki(
         ];
         for (const [i, block] of blocks.entries()) {
           const end = blocks[i + 1]?.at ?? lines.length;
-          const parsed = {
-            ...doc,
-            diagrams: [block.diagram],
-            flowBlocks: doc.flowBlocks.filter(({ marker }) => marker.start >= block.at && marker.start < end),
-          };
+          const parsed = diagramSection(doc, block.diagram, block.at, end);
           const fenceLine = block.diagram.start + 1;
           const origin = {
             path,

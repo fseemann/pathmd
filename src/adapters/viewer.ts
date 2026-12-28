@@ -15,7 +15,7 @@ function fitWidget() {
     previous = height;
     parent.postMessage(
       { pathsHeight: height },
-      location.protocol === "file:" ? "*" : location.origin,
+      location.origin === "null" || location.protocol === "file:" ? "*" : location.origin,
     );
   }).observe(main);
 }

@@ -112,6 +112,14 @@ export function readFlows(blocks: FlowBlock[]): Flow[] {
     return { slug, title, steps, ...(description ? { description } : {}) };
   });
 }
+export function diagramSection<T extends DocumentModel>(doc: T, diagram: DiagramBlock, start: number, end: number) {
+  return {
+    ...doc,
+    diagrams: [diagram],
+    flowBlocks: doc.flowBlocks.filter(({ marker }) => marker.start >= start && marker.start < end),
+  };
+}
+
 export async function readDiagram(
   doc: DocumentModel,
   renderer: DiagramRenderer,
@@ -121,7 +129,7 @@ export async function readDiagram(
 ): Promise<DiagramModel> {
   const { diagrams } = doc;
   if (diagrams.length !== 1)
-    throw new SourceError("P005", "Provide exactly one Mermaid flowchart");
+    throw new SourceError("P005", "Expected one Mermaid flowchart per section");
   const flows = readFlows(doc.flowBlocks);
   if (!flows.length && scope === "standalone")
     throw new SourceError(
@@ -167,4 +175,36 @@ export async function compile(
         throw new SourceError("P001", `${flow.title}: unknown edge ${step.id}`, line, column);
       }
   return result;
+}
+
+export interface CompiledSection {
+  doc: DocumentModel;
+  model: DiagramModel;
+  range: Span;
+  presentation: ExportOptions;
+}
+
+export async function compileDocument(doc: DocumentModel, renderer: DiagramRenderer, mode: RenderMode, options: ExportOptions) {
+  const { diagrams, flowBlocks } = doc;
+  if (!diagrams.length) throw new SourceError("P005", "Provide at least one Mermaid flowchart");
+  const multi = diagrams.length > 1;
+  const orphan = flowBlocks[0];
+  if (multi && orphan && orphan.marker.start < diagrams[0].start) {
+    readFlows([orphan]);
+    throw new SourceError("P005", "Flow has no preceding diagram", orphan.marker.start + 1, orphan.column);
+  }
+  const sections: CompiledSection[] = [];
+  const length = doc.source.split(/\r?\n/).length;
+  const selected = options.flow && options.flow !== "overview";
+  for (const [i, diagram] of diagrams.entries()) {
+    const range = { start: i ? diagram.start : 0, end: diagrams[i + 1]?.start ?? length };
+    const part = diagramSection(doc, diagram, range.start, range.end);
+    const matches = !multi || !selected || readFlows(part.flowBlocks).some(f => f.slug === options.flow);
+    const presentation = matches ? options : { ...options, flow: "overview", step: undefined, steps: false };
+    const model = await compile(part, renderer, mode, multi ? "fragment" : "standalone", presentation);
+    sections.push({ doc: part, model, range, presentation });
+  }
+  if (selected && !sections.some(s => s.presentation.flow === options.flow))
+    throw Error(`Unknown flow: ${options.flow}`);
+  return sections;
 }

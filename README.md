@@ -223,7 +223,27 @@ Use `--toolbar zoom,fit` to omit Find node or `--toolbar none` to hide the toolb
 
 ## Authoring
 
-For a standalone document, write one Mermaid flowchart with unique, simple alphanumeric edge IDs (`A action@--> B`), no edge labels, and at least one flow. Mark each flow with a comment on its own line immediately before a top-level ordered or unordered list:
+Put each flowchart in its own `mermaid` fence. A marked list belongs to the preceding chart until the next fence. Edge IDs and flow names are local to each chart, so both charts below can use `send` and `Retry`:
+
+````markdown
+```mermaid
+flowchart LR
+Customer send@--> Orders
+```
+
+<!-- paths:flow "Retry" -->
+1. `send` Resubmit the order.
+
+```mermaid
+flowchart LR
+Warehouse send@--> Carrier
+```
+
+<!-- paths:flow "Retry" -->
+1. `send` Request pickup again.
+````
+
+Use unique alphanumeric edge IDs within a chart (`A action@--> B`) and no edge labels. A standalone file with just one chart requires at least one flow. In a multi-chart file, a chart without flows shows its overview. Mark each flow with a comment on its own line immediately before a top-level ordered or unordered list:
 
 ```markdown
 ### Track shipment
@@ -244,6 +264,8 @@ Blank lines are fine. The next block must be one list. Unordered lists can use `
 **Migration:** Add `<!-- paths:flow -->` before every former implicit step list. Replace `--usecase` with `--flow` and `?usecase=` with `?flow=`. JSON consumers should read `summary.flows`, `architecture.diagrams[].flows` and `matches[].flows` instead of the former `useCases` or `cases` fields.
 
 ## Publishing
+
+With multiple charts, HTML and widget exports keep all charts in one offline file. `--flow` selects every matching chart and leaves the others on Overview. SVG exports write one file per match (`map.svg`, `map-2.svg`, …). When multiple charts match, `--all` or `--steps` groups SVGs under `diagram-1/`, `diagram-2/`, … inside the output directory. For GitHub Markdown, copy all adjacent asset folders (`walkthrough-assets/`, `walkthrough-2-assets/`, …).
 
 - HTML includes the original Markdown as a download. A widget includes the diagram and all flow steps but not the surrounding wiki prose. Both work offline. `--flow` sets the initial selection, not an access restriction. Use left/right to navigate and Escape to reset the step.
 - Override defaults with `widget.html?flow=track-shipment&step=2` (steps start at 1). Additional settings: `theme=dark`, `mode=progress`, `controls=compact`. Embed on sites allowing iframes: `<iframe src="widget.html?flow=track-shipment" title="Tracking" width="100%" height="720" sandbox="allow-scripts"></iframe>`.
