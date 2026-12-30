@@ -57,7 +57,7 @@ test("serve CLI reloads affected pages, restores an isolated step, displays erro
   const { dir, root } = await fixture();
   const browser = await launch();
   const child = Bun.spawn(
-    [process.execPath, "index.ts", "serve", root, "--port", "0"],
+    [process.execPath, "index.ts", "serve", root, "--port", "0", "--numbers", "--toolbar", "zoom,fit"],
     { stdout: "pipe", stderr: "inherit" },
   );
   try {
@@ -101,6 +101,15 @@ test("serve CLI reloads affected pages, restores an isolated step, displays erro
     await p.getByText("Recovered").waitFor();
     await widget.getByText("Step 2 of 2").waitFor();
     expect(await p.getByText(/unknown edge typo/).count()).toBe(0);
+    await widget.locator("[data-badge=second]").waitFor();
+    expect(await widget.locator("select").count()).toBe(0);
+    await Bun.write(join(root, "paths.json"), JSON.stringify({
+      presentation: { theme: "dark", numbers: false, toolbar: "all" },
+    }));
+    await widget.locator('body[data-theme="dark"]').waitFor();
+    await widget.getByText("Step 2 of 2").waitFor();
+    expect(await widget.locator("[data-badge=second]").count()).toBe(1);
+    expect(await widget.locator("select").count()).toBe(0);
   } finally {
     child.kill();
     await child.exited;

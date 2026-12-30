@@ -1,5 +1,21 @@
 import type { WikiNavigation } from "../ports";
 function mountNavigation() {
+  // Forward only viewer preferences, not unrelated page query parameters.
+  const query = new URLSearchParams(location.search);
+  const preferences = new URLSearchParams();
+  for (const key of ["theme", "mode", "controls", "toolbar", "numbers"]) {
+    const value = query.get(key);
+    if (value !== null) preferences.set(key, value);
+  }
+  if (preferences.size) document.addEventListener("DOMContentLoaded", () => {
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>(".chart iframe")) {
+      const url = new URL(frame.src);
+      url.search = preferences.toString();
+      frame.src = url.href;
+      const link = frame.parentElement?.querySelector("a");
+      if (link) link.href = url.href;
+    }
+  });
   window.addEventListener("message", ({ source, origin, data }) => {
     if (origin !== window.origin) return;
     if (!Number.isSafeInteger(data?.pathsHeight) || data.pathsHeight <= 0) return;

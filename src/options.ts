@@ -1,3 +1,6 @@
+import { parseArgs } from "node:util";
+import { resolve } from "node:path";
+
 import {
   modes,
   presets,
@@ -5,19 +8,55 @@ import {
   controls,
   parseToolbar,
   type ExportOptions,
+  type PresentationOptions,
 } from "./presentation";
 function choice<T extends string>(
   name: string,
-  value: string | undefined,
+  value: string,
   allowed: readonly T[],
-): T | undefined {
-  if (value === undefined) return;
+): T {
   const found = allowed.find((v) => v === value);
   if (!found) throw Error(`Expected --${name} ${allowed.join("|")}`);
   return found;
 }
-import { parseArgs } from "node:util";
-import { resolve } from "node:path";
+
+export const presentationFlags = {
+  theme: { type: "string" },
+  controls: { type: "string" },
+  toolbar: { type: "string" },
+  mode: { type: "string" },
+  numbers: { type: "boolean" },
+  "no-numbers": { type: "boolean" },
+} as const;
+
+type FlagValues = {
+  [K in keyof typeof presentationFlags]?: (typeof presentationFlags)[K]["type"] extends "boolean"
+    ? boolean
+    : string;
+};
+
+export function parsePresentation(
+  values: FlagValues,
+  interactive: boolean,
+): PresentationOptions {
+  if (values.numbers && values["no-numbers"])
+    throw Error("Use either --numbers or --no-numbers");
+  if (!interactive && values.controls !== undefined)
+    throw Error("--controls requires widget or html");
+  if (!interactive && values.toolbar !== undefined)
+    throw Error("--toolbar requires widget or html");
+  const toolbar = parseToolbar(values.toolbar);
+  if (values.toolbar !== undefined && toolbar === undefined)
+    throw Error("Expected --toolbar all|none or a comma-separated subset of find,zoom,fit");
+  const result: PresentationOptions = {};
+  if (values.numbers || values["no-numbers"]) result.numbers = !!values.numbers;
+  if (toolbar !== undefined) result.toolbar = toolbar;
+  if (values.theme !== undefined) result.theme = choice("theme", values.theme, themes);
+  if (values.mode !== undefined) result.mode = choice("mode", values.mode, modes);
+  if (values.controls !== undefined)
+    result.controls = choice("controls", values.controls, controls);
+  return result;
+}
 
 export const usage = `Usage: paths COMMAND [arguments] [options]
 
@@ -35,12 +74,22 @@ const diagnostics = `  --format text|json   Report format (default: text)
   --strict             Fail on warnings as well as errors
   --ignore CODES       Comma-separated subset of P101,P102,P103,P201`;
 
+const presentationHelp = `  --numbers            Show step numbers
+  --no-numbers         Hide step numbers
+  --theme THEME        light, dark or print
+  --mode MODE          highlight, isolate, step or progress`;
+
+const interactiveHelp = `  --controls STYLE     full, compact or none
+  --toolbar TOOLS      all, none or a comma-separated subset of find,zoom,fit`;
+
 export function help(command: string) {
   switch (command) {
     case "serve":
-      return `Usage: paths serve DIRECTORY [--port PORT]
+      return `Usage: paths serve DIRECTORY [--port PORT] [options]
 Preview a wiki locally and reload changes. Press Ctrl+C to stop.
   --port PORT          Listen on PORT (default: 3000; 0 picks a free port)
+${presentationHelp}
+${interactiveHelp}
 
 Example: paths serve demo/wiki --port 0`;
     case "build":
@@ -48,6 +97,10 @@ Example: paths serve demo/wiki --port 0`;
 Build a wiki. Rebuilding replaces the contents of the managed output directory.
   --format FORMAT      html (default), github-markdown or widgets
   -o, --out DIRECTORY  Dedicated directory outside the source (default: dist)
+${presentationHelp}
+
+HTML and widgets only:
+${interactiveHelp}
 
 Example: paths build demo/wiki --out dist/wiki`;
     case "validate":
@@ -70,14 +123,11 @@ Export one Markdown file. The render command name is optional.
   -o, --out PATH       Output file or directory for --all or --steps (alias: --output)
   --flow SLUG          Select a flow (except for github-markdown)
   --step N             Select a one-based step in --flow SLUG
-  --mode MODE          highlight, isolate, step or progress
+${presentationHelp}
                        step and progress require --step or --steps
-  --numbers            Show step numbers
-  --theme THEME        light, dark or print
 
 HTML and widget:
-  --controls STYLE     full, compact or none
-  --toolbar TOOLS      all, none or a comma-separated subset of find,zoom,fit
+${interactiveHelp}
 
 Static exports:
   --preset STYLE       diagram, annotated or documented
@@ -99,12 +149,8 @@ export function options(args: string[]) {
     args,
     allowPositionals: true,
     options: {
-      theme: { type: "string" },
-      controls: { type: "string" },
-      toolbar: { type: "string" },
+      ...presentationFlags,
       preset: { type: "string" },
-      mode: { type: "string" },
-      numbers: { type: "boolean" },
       step: { type: "string" },
       steps: { type: "boolean" },
       out: { type: "string" },
@@ -130,9 +176,10 @@ export function options(args: string[]) {
     throw Error(usage);
   const { flow, steps } = values;
   const step = values.step === undefined ? undefined : Number(values.step);
-  const mode = choice("mode", values.mode, modes);
   const focused = !!flow && flow !== "overview";
   const interactive = format === "widget" || format === "html";
+  const presentation: ExportOptions = parsePresentation(values, interactive);
+  const { mode } = presentation;
   if (
     values.step !== undefined &&
     (!/^[1-9]\d*$/.test(values.step) ||
@@ -145,29 +192,16 @@ export function options(args: string[]) {
     throw Error("--steps requires SVG and either --all or --flow SLUG");
   if ((mode === "step" || mode === "progress") && !step && !steps)
     throw Error(`--mode ${mode} requires --step N or --steps`);
-  if (!interactive && values.controls !== undefined)
-    throw Error("--controls requires widget or html");
-  if (!interactive && values.toolbar !== undefined)
-    throw Error("--toolbar requires widget or html");
-  const toolbar = parseToolbar(values.toolbar);
-  if (values.toolbar !== undefined && toolbar === undefined)
-    throw Error("Expected --toolbar all|none or a comma-separated subset of find,zoom,fit");
   if (interactive && values.preset !== undefined)
     throw Error("--preset requires SVG or GitHub Markdown");
   if (format === "svg" && !focused && !all && (mode || values.numbers))
     throw Error("Select --flow SLUG or --all for a path");
-  const presentation: ExportOptions = {
-    mode,
-    step,
-    numbers: values.numbers,
-    theme: choice("theme", values.theme, themes),
-    preset: choice("preset", values.preset, presets),
-    controls: choice("controls", values.controls, controls),
-    toolbar,
-    flow,
-    all: all || format === "github-markdown",
-    steps,
-  };
+  presentation.all = all || format === "github-markdown";
+  if (step !== undefined) presentation.step = step;
+  if (steps !== undefined) presentation.steps = steps;
+  if (flow !== undefined) presentation.flow = flow;
+  if (values.preset !== undefined)
+    presentation.preset = choice("preset", values.preset, presets);
   const out =
     values.out ??
     values.output ??

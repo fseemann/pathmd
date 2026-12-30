@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { buildWiki } from "./wiki";
+import { parsePresentation, presentationFlags } from "./options";
+import type { PresentationOptions } from "./presentation";
 import type {
   Services,
   PreviewTransport,
@@ -29,7 +31,11 @@ function generation(): Generation {
     widgets: new Map(),
   };
 }
-export function previewBuild(root: string, services: Services) {
+export function previewBuild(
+  root: string,
+  services: Services,
+  presentation?: PresentationOptions,
+) {
   const { documents, markdown, diagrams } = services;
   root = documents.canonicalRoot(root);
   let previous = generation();
@@ -104,7 +110,7 @@ export function previewBuild(root: string, services: Services) {
     };
     try {
       const { architecture } = await buildWiki(
-        { root, output, check: false, format: "html" },
+        { root, output, check: false, format: "html", presentation },
         cached,
       );
       const nav = JSON.stringify(architecture.documents);
@@ -118,6 +124,7 @@ export function previewBuild(root: string, services: Services) {
         next.sources.get(join(root, path));
       for (const page of architecture.documents) {
         if (
+          modified("paths.json") ||
           modified(page.path) ||
           architecture.dependencies.some(
             (dep) =>
@@ -155,15 +162,19 @@ export async function serve(
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { port: { type: "string", default: "3000" } },
+    options: {
+      ...presentationFlags,
+      port: { type: "string", default: "3000" },
+    },
   });
   const port = Number(values.port);
   if (positionals.length !== 1 || !/^\d+$/.test(values.port) || port > 65535)
     throw Error("Expected serve DIRECTORY [--port 0..65535]");
+  const presentation = parsePresentation(values, true);
   const root = services.documents.canonicalRoot(positionals[0]);
   if (!services.documents.isDirectory(root))
     throw Error("Expected a wiki directory");
-  const generate = previewBuild(root, services);
+  const generate = previewBuild(root, services, presentation);
   const server = await transport.start(root, port, async (output) => {
     const result = await generate(output);
     for (const error of result.errors) console.error(error);

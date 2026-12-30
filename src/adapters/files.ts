@@ -35,6 +35,7 @@ export const documents: DocumentStore = {
     return `${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
   },
   canonicalRoot: (path) => realpathSync(path),
+  isFile: (path) => lstatSync(path, { throwIfNoEntry: false })?.isFile() ?? false,
   isDirectory: (path) =>
     statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false,
   list: inventory,

@@ -1,20 +1,22 @@
 import MarkdownIt from "markdown-it";
+import { parseDiagramOptions } from "../config";
 import type { Markdown, ParsedDocument } from "../ports";
-import type { Heading, DiagramBlock, FlowBlock, FlowStep, Reference } from "../model";
+import { SourceError, type Heading, type DiagramBlock, type FlowBlock, type FlowStep, type Reference } from "../model";
 
 const marker = /^<!--[ \t]*paths:flow(?:[ \t]+"([^"\n]*?)")?[ \t]*-->[ \t]*$/;
 
 function parser() {
   const md = new MarkdownIt({ html: false });
-  // Recognize only our own block, without enabling Markdown's HTML rules.
-  md.block.ruler.before("paragraph", "paths_flow", (state, line, _end, silent) => {
+  // Recognize only our own blocks, without enabling Markdown's HTML rules.
+  md.block.ruler.before("paragraph", "paths_marker", (state, line, _end, silent) => {
     // Let an outdented marker end a list paragraph, but only emit it at top level.
     if (state.level !== 0 && !(silent && state.sCount[line] < state.blkIndent)) return false;
     if (state.sCount[line] >= 4) return false;
     const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
-    if (!/^<!--[ \t]*paths:flow\b/.test(text)) return false;
+    const match = /^<!--[ \t]*paths:(flow|diagram)\b/.exec(text);
+    if (!match) return false;
     if (!silent) {
-      const token = state.push("paths_flow", "", 0);
+      const token = state.push(`paths_${match[1]}`, "", 0);
       token.map = [line, line + 1];
       token.content = text;
       state.line = line + 1;
@@ -25,6 +27,41 @@ function parser() {
 }
 
 type Tokens = ReturnType<ReturnType<typeof parser>["parse"]>;
+
+function applyDiagramMarkers(markers: Tokens, targets: Map<number, DiagramBlock | Reference>, lines: string[]) {
+  const errors: SourceError[] = [];
+  let previousTargetLine = -1;
+  for (const [i, token] of markers.entries()) {
+    const [start, end] = token.map!;
+    const column = lines[start].indexOf("<!--") + 1;
+    const report = (message: string) => errors.push(new SourceError("P009", message, start + 1, column));
+    // Markdown can consume nonblank lines (e.g. link definitions) without emitting tokens.
+    let next = end;
+    while (next < lines.length && !lines[next].trim()) next++;
+    const duplicate = previousTargetLine === start;
+    previousTargetLine = next;
+    if (duplicate) {
+      report("Duplicate diagram marker; use one marker per diagram");
+      continue;
+    }
+    const match = /^(<!--[ \t]*paths:diagram[ \t]+)(\S.*?)-->[ \t]*$/.exec(token.content);
+    if (!match || match[2].includes("-->")) {
+      report("Malformed diagram marker; expected <!-- paths:diagram key=value -->");
+      continue;
+    }
+    try {
+      const options = parseDiagramOptions(match[2].trimEnd(), start + 1, column + match[1].length);
+      const target = targets.get(next);
+      if (target) target.presentation = options;
+      else if (markers[i + 1]?.map?.[0] !== next)
+        report("Expected a Mermaid fence or System architecture reference immediately after the diagram marker");
+    } catch (error) {
+      if (!(error instanceof SourceError)) throw error;
+      errors.push(error);
+    }
+  }
+  return errors;
+}
 
 function flowList(tokens: Tokens, index: number, after: number, lines: string[]) {
   const list = tokens[index];
@@ -66,8 +103,11 @@ export const markdown: Markdown = {
       flowBlocks: FlowBlock[] = [],
       links: Reference[] = [];
     const anchors = new Set<string>();
+    const diagramMarkers: Tokens = [];
+    const diagramTargets = new Map<number, DiagramBlock | Reference>();
     const targets: { token: (typeof tokens)[number]; attr: string }[] = [];
     for (const [i, t] of tokens.entries()) {
+      if (t.type === "paths_diagram") diagramMarkers.push(t);
       if (t.type === "heading_open") {
         const text = tokens[i + 1].content;
         const stem = text
@@ -99,6 +139,7 @@ export const markdown: Markdown = {
       if (t.type === "fence" && t.info.trim() === "mermaid") {
         const [start, end] = t.map!;
         diagrams.push({ slot: i, code: t.content, start, end });
+        if (t.level === 0) diagramTargets.set(start, diagrams.at(-1)!);
       }
       if (t.type === "paths_flow") {
         const [start, end] = t.map!;
@@ -141,6 +182,9 @@ export const markdown: Markdown = {
             child === t.children![0] &&
             t.content.startsWith("[System architecture]("),
         });
+        const link = links.at(-1)!;
+        if (link.architecture && tokens[i - 1]?.type === "paragraph_open" && tokens[i - 1].level === 0)
+          diagramTargets.set(start, link);
       }
     }
     return {
@@ -149,11 +193,12 @@ export const markdown: Markdown = {
       headings,
       flowBlocks,
       diagrams,
+      diagramErrors: applyDiagramMarkers(diagramMarkers, diagramTargets, lines),
       links,
       html(options = {}) {
         const renderer = new MarkdownIt({ html: false });
         const rules = renderer.renderer.rules;
-        rules.paths_flow = () => "";
+        rules.paths_flow = rules.paths_diagram = () => "";
         rules.ordered_list_open = rules.bullet_list_open = (ts, i, o, _e, r) => {
           const slug = ts[i].level === 0 ? options.flowLinks?.get(ts[i].map![0]) : undefined;
           return (slug ? `<button class="show-flow" data-flow="${slug}">Show flow ↑</button>\n` : "") + r.renderToken(ts, i, o);

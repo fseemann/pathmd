@@ -35,6 +35,15 @@ export interface ExportOptions extends PresentationOptions {
   all?: boolean;
   title?: string;
 }
+
+// Only explicit values override defaults: false and an empty toolbar are meaningful.
+export function resolvePresentation(...layers: (ExportOptions | undefined)[]): ExportOptions {
+  const result: ExportOptions = {};
+  for (const layer of layers)
+    for (const [key, value] of Object.entries(layer ?? {}))
+      if (value !== undefined) Object.assign(result, { [key]: value });
+  return result;
+}
 export interface DiagramTheme {
   name: (typeof themes)[number];
   background: string;

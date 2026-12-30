@@ -7,6 +7,9 @@ import { runtime, preview } from "./src/runtime";
 import { serve } from "./src/serve";
 import { build } from "./src/build";
 import { renderDocument } from "./src/html";
+import { dirname } from "node:path";
+import { projectOptions } from "./src/config";
+import { resolvePresentation } from "./src/presentation";
 async function main() {
   const args = Bun.argv.slice(2);
   if (args.includes("--help") || args.includes("-h"))
@@ -20,10 +23,15 @@ async function main() {
     process.exitCode = exitCode;
     return;
   }
-  const { file, out, format, presentation } = options(args);
+  const { file, out, format, presentation: cli } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
+  const project = await projectOptions(documents, dirname(file)).catch(error => {
+    if (error instanceof SourceError) throw Error(`paths.json:${error.line}:${error.column}: ${error.message}`);
+    throw error;
+  });
+  const presentation = resolvePresentation(project, cli);
   const doc = markdown.parse(await documents.read(file));
   const sections = await compileDocument(
     doc,

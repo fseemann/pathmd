@@ -10,7 +10,8 @@ import {
 } from "./architecture";
 import { diagnostic, type Diagnostic } from "./diagnostics";
 import { renderHtml } from "./html";
-import type { PresentationOptions } from "./presentation";
+import { resolvePresentation, type PresentationOptions } from "./presentation";
+import { projectOptions } from "./config";
 import { wiki } from "./static";
 import { layout } from "./layout";
 import { escapeHtml as esc } from "./escape";
@@ -42,11 +43,21 @@ export async function buildWiki(
     dependencies: [],
   };
   const diagnostics: Diagnostic[] = [];
+  let project: PresentationOptions = {};
+  try {
+    project = await projectOptions(documents, root, single ? undefined : paths);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+    diagnostics.push(diagnostic(error.code, "paths.json", error.message, error.line, error.column));
+  }
+  const defaults = resolvePresentation(project, presentation);
   const locations = new Map<string, Graph["locations"]>();
   const pages = new Map<string, WikiPage>();
   for (const path of paths)
     if (single || /\.md$/i.test(path)) {
       const doc = markdown.parse(await documents.read(join(root, path)));
+      for (const error of doc.diagramErrors ?? [])
+        diagnostics.push(diagnostic(error.code, path, error.message, error.line, error.column));
       pages.set(path, {
         doc,
         path,
@@ -85,6 +96,7 @@ export async function buildWiki(
           sourcePath: path,
           line: diagram.start + 1,
           diagram,
+          presentation: resolvePresentation(defaults, diagram.presentation),
           slot: diagram.slot,
           shared: false,
         }));
@@ -129,6 +141,7 @@ export async function buildWiki(
                 sourcePath: target,
                 line: link.line,
                 diagram: other.diagrams[0],
+                presentation: resolvePresentation(defaults, other.diagrams[0].presentation, link.presentation),
                 slot: link.slot,
                 shared: true,
               });
@@ -193,6 +206,7 @@ export async function buildWiki(
                 : format === "github-markdown"
                   ? "snapshots"
                   : "interactive",
+              { ...block.presentation, all: true },
             );
           } catch (error) {
             diagnostics.push(diagramError(error, origin));
@@ -215,7 +229,7 @@ export async function buildWiki(
             stem + (format === "widgets" ? ".html" : ".widget.html");
           await site.write(
             widget,
-            await renderHtml(parsed, model, viewer, true, undefined, presentation),
+            await renderHtml(parsed, model, viewer, true, undefined, block.presentation),
           );
           const rel = url(relative(dirname(htmlPath(path)), widget));
           embeds.set(

@@ -1,4 +1,4 @@
-import type { ExportOptions, PresentationOptions } from "./presentation";
+import { resolvePresentation, type ExportOptions, type PresentationOptions } from "./presentation";
 import type { DiagramRenderer } from "./ports";
 export interface Graph {
   nodes: string[];
@@ -40,6 +40,7 @@ export interface Span {
   end: number;
 }
 export interface DiagramBlock extends Span {
+  presentation?: PresentationOptions;
   slot: number;
   code: string;
 }
@@ -50,6 +51,7 @@ export interface Heading extends Span {
   anchor: string;
 }
 export interface Reference {
+  presentation?: PresentationOptions;
   href: string;
   architecture: boolean;
   slot: number;
@@ -72,6 +74,7 @@ export interface FlowBlock {
   list?: Span & { steps: FlowStep[] };
 }
 export interface DocumentModel {
+  diagramErrors?: SourceError[];
   source: string;
   title: string;
   headings: Heading[];
@@ -179,6 +182,7 @@ export interface CompiledSection {
 
 export async function compileDocument(doc: DocumentModel, renderer: DiagramRenderer, mode: RenderMode, options: ExportOptions) {
   const { diagrams, flowBlocks } = doc;
+  if (doc.diagramErrors?.length) throw doc.diagramErrors[0];
   if (!diagrams.length) throw new SourceError("P005", "Provide at least one Mermaid diagram");
   const multi = diagrams.length > 1;
   const orphan = flowBlocks[0];
@@ -193,7 +197,8 @@ export async function compileDocument(doc: DocumentModel, renderer: DiagramRende
     const range = { start: i ? diagram.start : 0, end: diagrams[i + 1]?.start ?? length };
     const part = diagramSection(doc, diagram, range.start, range.end);
     const matches = !multi || !selected || readFlows(part.flowBlocks).some(f => f.slug === options.flow);
-    const presentation = matches ? options : { ...options, flow: "overview", step: undefined, steps: false };
+    const settings = resolvePresentation(options, diagram.presentation);
+    const presentation = matches ? settings : { ...settings, flow: "overview", step: undefined, steps: false };
     const model = await compile(part, renderer, mode, presentation);
     sections.push({ doc: part, model, range, presentation });
   }

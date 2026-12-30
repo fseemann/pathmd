@@ -111,12 +111,59 @@ After setup, try these commands from the checkout:
 
 Open the printed loopback address, select a step and edit a Markdown file. Preview watches the directory, reuses unchanged Markdown and Mermaid geometry, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
 
-`validate` and `inspect` accept a file or directory. Use directory mode for links, shared diagrams and ordinary prose pages. Single-file validation checks local diagrams and requires steps for a standalone diagram. Text diagnostics go to stderr. `--format json` writes a single object to stdout with `version: 1`, `valid`, `summary` and `diagnostics`. Each finding includes a code, severity, source path, one-based line and column, message and optional correction. Errors exit 1. `--strict` also fails on warnings. `--ignore P102,P103` suppresses selected warnings or info, never errors.
+### Diagram settings
+
+Show step numbers and keep Zoom and Fit without the Find node picker:
+
+```sh
+./index.ts serve my-docs --numbers --toolbar zoom,fit
+./index.ts build my-docs --numbers --toolbar zoom,fit -o dist/wiki
+```
+
+To make these defaults persistent, save `my-docs/paths.json` and omit the flags:
+
+```json
+{
+  "presentation": {
+    "numbers": true,
+    "toolbar": ["zoom", "fit"]
+  }
+}
+```
+
+Directory commands read `paths.json` in the input root. Single-file commands, including `render`, look beside the Markdown file. Preview reloads when you add, edit or remove the file; invalid settings leave the last good preview visible.
+
+Override just one diagram with a top-level comment immediately before its fence. This example restores Find node on a larger map without changing numbering:
+
+````markdown
+<!-- paths:diagram toolbar=all -->
+```mermaid
+flowchart LR
+  Client --> Gateway --> Orders[(Orders)]
+```
+````
+
+The same comment can precede a standalone `[System architecture](map.md)` reference. Each setting is resolved independently, from lowest to highest priority: **built-in default → `paths.json` → CLI → diagram comment → shared reference comment → URL**. For example, append `?numbers=0&toolbar=all` to a wiki page or widget URL to try a temporary override.
+
+| Setting | Accepted values |
+| --- | --- |
+| `numbers` | `true` or `false`; CLI: `--numbers` or `--no-numbers` |
+| `toolbar` | `all`, `none`, or a comma-separated subset of `find,zoom,fit`; JSON also accepts an array |
+| `controls` | `full`, `compact`, `none` |
+| `theme` | `light`, `dark`, `print` |
+| `mode` | `highlight`, `isolate`, `step`, `progress` |
+
+Toolbar and control settings apply only to interactive outputs. Numbers appear on selected flows, not on the overview. Step and progress modes take effect when a step is selected.
+
+### Validation
+
+`validate` and `inspect` accept a file or directory. Use directory mode for links, shared diagrams and ordinary prose pages. Single-file validation checks local diagrams. Text diagnostics go to stderr. `--format json` writes a single object to stdout with `version: 1`, `valid`, `summary` and `diagnostics`. Each finding includes a code, severity, source path, one-based line and column, message and optional correction. Errors exit 1. `--strict` also fails on warnings. `--ignore P102,P103` suppresses selected warnings or info, never errors.
 
 | Code | Meaning |
 | --- | --- |
 | P001–P004 | Unknown edge, duplicate edge, invalid or duplicate flow, missing edge ID |
 | P005–P008 | Invalid document, diagram rendering error, broken reference, or malformed marker/list or input error |
+| P009 | Invalid `paths.json` or `paths:diagram` setting or placement |
 | P101 | Named edge unused across a definition and its explicit consumers |
 | P102 | Node unreachable by directed calls from any documented first call |
 | P103 | Consecutive interactions share no endpoint; asynchronous flows can legitimately do this |

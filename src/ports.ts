@@ -51,6 +51,7 @@ export interface DocumentStore {
   revision?(path: string): string;
   canonicalRoot(path: string): string;
   isDirectory(path: string): boolean;
+  isFile?(path: string): boolean;
   read(path: string): Promise<string>;
   list(root: string): string[];
   writeFiles(files: ReadonlyMap<string, string>, input?: string): Promise<void>;
