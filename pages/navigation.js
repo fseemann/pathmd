@@ -17,7 +17,8 @@ if (window === window.top) {
       .menu a{padding:10px;font-size:14px;border-radius:6px}.menu a:hover{background:#edf6f3}
       @media(max-width:760px){.row{gap:12px;font-size:14px;min-height:56px}.brand{font-size:19px}details{position:static}.menu{right:4%}}
       @media(max-width:520px){.row{gap:10px;font-size:13px;flex-wrap:wrap}.brand{font-size:17px}.start{display:none}}
-      @media(max-width:365px){.row{gap:7px;font-size:12px}.brand{font-size:16px}}
+      .compact{display:none}
+      @media(max-width:365px){.row{gap:7px;font-size:12px}.brand{font-size:16px}.wide{display:none}.compact{display:inline}}
     </style>
     <div role="navigation" aria-label="pathmd examples" class="row">
       <a class="brand" href="index.html">pathmd</a>
@@ -28,7 +29,7 @@ if (window === window.top) {
         <a href="parcel/index.html">Delivery map</a>
         <a href="wiki/index.html">Parcel handbook</a>
       </div></details>
-      <a href="https://github.com/fseemann/paths">GitHub ↗</a>
+      <a href="https://github.com/fseemann/pathmd" aria-label="Source code on GitHub"><span class="wide">GitHub ↗</span><span class="compact">Code</span></a>
     </div>`;
   const menu = root.querySelector(".menu");
   const current = path === "playground/widget.html" ? path : (section ? section + "/" : "") + "index.html";
