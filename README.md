@@ -1,6 +1,6 @@
 # pathmd
 
-[Try it live](https://fseemann.github.io/paths/) · [Playground](https://fseemann.github.io/paths/playground/) · [Examples](#examples)
+[Try it live](https://fseemann.github.io/pathmd/) · [Playground](https://fseemann.github.io/pathmd/playground/) · [Examples](#examples)
 
 pathmd turns a folder of Markdown files into a searchable wiki. Name the arrows in a Mermaid flowchart and list them in Markdown so readers can follow a request step by step.
 
@@ -202,9 +202,9 @@ Toolbar and control settings apply only to interactive outputs. Numbers appear o
 
 | Live example | What to try | Source |
 | --- | --- | --- |
-| [Order widget](https://fseemann.github.io/paths/playground/widget.html) | Compare step 4 in **Place order** and **Cancel order**. The playground uses this same file. | [demo/orders.md](demo/orders.md) |
-| [Delivery map](https://fseemann.github.io/paths/parcel/) | Switch layouts or isolate one flow in a large diagram. | [demo/parcel.md](demo/parcel.md) |
-| [Parcel handbook](https://fseemann.github.io/paths/wiki/) | Search the wiki and follow links from walkthroughs to shared diagrams. | [demo/wiki/](demo/wiki/) |
+| [Order widget](https://fseemann.github.io/pathmd/playground/widget.html) | Compare step 4 in **Place order** and **Cancel order**. The playground uses this same file. | [demo/orders.md](demo/orders.md) |
+| [Delivery map](https://fseemann.github.io/pathmd/parcel/) | Switch layouts or isolate one flow in a large diagram. | [demo/parcel.md](demo/parcel.md) |
+| [Parcel handbook](https://fseemann.github.io/pathmd/wiki/) | Search the wiki and follow links from walkthroughs to shared diagrams. | [demo/wiki/](demo/wiki/) |
 
 ## Code structure
 
