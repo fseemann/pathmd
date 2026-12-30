@@ -1,16 +1,20 @@
 # pathmd
 
+[![npm](https://img.shields.io/npm/v/@pathmd/cli)](https://www.npmjs.com/package/@pathmd/cli) [![CLI checks](https://github.com/fseemann/pathmd/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/fseemann/pathmd/actions/workflows/publish.yml)
+
 [Try it live](https://fseemann.github.io/pathmd/) · [Playground](https://fseemann.github.io/pathmd/playground/) · [Examples](#examples)
 
 pathmd turns a folder of Markdown files into a searchable wiki. Name the arrows in a Mermaid flowchart and list them in Markdown so readers can follow a request step by step.
 
 ## Quick start
 
-[Install the local npm package](#npm-package) or [run from source](#setup). Then, in your Markdown folder, run:
+With Node.js 22 or newer, run this in your Markdown folder:
 
 ```sh
-pathmd serve
+npx @pathmd/cli serve
 ```
+
+For the shorter `pathmd` commands below, [install the CLI](#npm-package) or [run from source](#setup).
 
 Open the printed URL and edit a page to see it reload. `pathmd serve` uses port 3000 by default. Run `pathmd` without arguments to pick an available port. To preview another folder, use `pathmd serve my-docs`.
 
@@ -243,30 +247,28 @@ A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fen
 
 ## npm package
 
-The package is not published to npm yet. To try it now, build the archive from a source checkout with Bun 1.5+ and Node.js 22+:
+Install globally to run `pathmd` from any Markdown folder:
 
 ```sh
-bun install --frozen-lockfile
-bun run build:npm
-npm pack ./out/npm
-npm install -g ./pathmd-0.1.0.tgz
+npm install -g @pathmd/cli
+pathmd serve
 ```
 
-With npm’s global bin directory on your `PATH`, you can now run `pathmd serve` from any Markdown folder. For a project-local install instead, run these commands from your project, substituting the archive’s absolute path:
+Or install in a project and use the local executable:
 
 ```sh
-npm install -D /path/to/pathmd-0.1.0.tgz
+npm install -D @pathmd/cli
 npx pathmd serve
 ```
 
-For a local install, prefix the examples in this guide with `npx`. After publication, you can use `npx pathmd serve` without building an archive or `npm install -g pathmd` for regular use. See the [package guide](npm/README.md).
+See the [package guide](npm/README.md) for more examples.
 
 ### Optional static renderer
 
-For SVG and GitHub Markdown, install the archive **locally** as above, then install Playwright in the same project:
+For SVG and GitHub Markdown, install both packages in the same project:
 
 ```sh
-npm install -D playwright
+npm install -D @pathmd/cli playwright
 npx playwright install chromium --only-shell
 npx pathmd render tracking.md --format svg -o tracking.svg
 ```

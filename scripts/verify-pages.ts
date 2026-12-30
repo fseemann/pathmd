@@ -52,6 +52,7 @@ try {
         await start.click();
         assert.equal(new URL(p.url()).hash, "#start");
         assert.ok(await p.locator("#start").isVisible());
+        assert.match(await p.locator("#commands").innerText(), /npm install -D @pathmd\/cli playwright/);
         assert.match(await p.locator("#commands").innerText(), /--format svg --flow place-order --numbers/);
         assert.equal(await p.locator("#start a[download]").getAttribute("href"), "playground/orders.md");
         await p.getByRole("button", { name: "Copy commands" }).click();

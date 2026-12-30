@@ -22,6 +22,7 @@ try {
   const packageName = "@pathmd/cli";
   const manifest = JSON.parse(readFileSync(join(dir, "node_modules", packageName, "package.json"), "utf8"));
   assert.equal(manifest.name, packageName);
+  assert.equal(manifest.version, JSON.parse(readFileSync("package.json", "utf8")).version);
   assert.deepEqual(manifest.bin, { pathmd: "pathmd.js" });
   assert(readdirSync(join(dir, "node_modules/.bin")).includes("pathmd"));
   assert(!existsSync(join(dir, "node_modules/.bin/paths")));
@@ -37,7 +38,7 @@ try {
   run("render", "index.md", "--format", "widget", "-o", "../widget.html");
   assert(existsSync(join(dir, "widget.html")));
   assert.throws(() => run("render", "index.md", "--format", "svg", "-o", "../map.svg"),
-    /Playwright is missing[\s\S]*\n  npm install -D pathmd playwright\n  npx playwright install chromium --only-shell\n/);
+    /Playwright is missing[\s\S]*\n  npm install -D @pathmd\/cli playwright\n  npx playwright install chromium --only-shell\n/);
   assert(!existsSync(join(dir, "map.svg")));
   for (const [workingDir, args] of [[cwd, ["serve", "--port", "0"]], [dir, ["serve", "wiki", "--port", "0"]], [cwd, []]] as const) {
     const server = spawn(cli, args, { cwd: workingDir, env, stdio: ["ignore", "pipe", "inherit"] });
@@ -54,6 +55,7 @@ try {
       assert.deepEqual(await exited, [0, null], "preview should shut down cleanly on SIGTERM");
     }
   }
+  if (process.argv.includes("--keep-tarball")) copyFileSync(join(dir, archive), "out/pathmd-cli.tgz");
   console.log("Installed pathmd: preview, validation, HTML and optional renderer OK");
 } finally {
   rmSync(dir, { recursive: true, force: true });

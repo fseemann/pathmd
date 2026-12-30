@@ -17,7 +17,7 @@ export async function launch() {
     if (!/Cannot find (?:package|module) ['"]playwright['"]/.test(cause.message)) throw cause;
     throw new RendererUnavailable(`Playwright is missing. For SVG and GitHub Markdown exports, run in your project:
 
-  npm install -D pathmd playwright
+  npm install -D @pathmd/cli playwright
   ${installShell}
 
 Then retry your original arguments with npx pathmd.

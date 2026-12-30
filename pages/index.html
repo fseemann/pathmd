@@ -48,21 +48,20 @@ window.addEventListener("message", ({ source, origin, data }) => {
 <section id="start" aria-labelledby="start-heading">
   <div>
     <h2 id="start-heading">Create your first diagram</h2>
-    <p>Start with the <a href="playground/orders.md" download>Markdown behind this example</a>. It’s included in the repository. Run these commands with Git, Bun 1.5+ and the <a href="https://github.com/fseemann/paths#setup">Chromium system libraries</a> installed.</p>
+    <p>With Node.js 22 or newer, run <code>npx @pathmd/cli serve</code> in your Markdown folder to preview it. No browser installation needed.</p>
+    <p>For an SVG, download <a href="playground/orders.md" download>orders.md</a> into your project and run these commands there. Linux users need the <a href="https://github.com/fseemann/pathmd#optional-static-renderer">Chromium system libraries</a>.</p>
     <p>Open <a href="playground/all/place-order.svg">the numbered SVG</a> to compare. Put <code>checkout.svg</code> beside your README and add <code>![Checkout](./checkout.svg)</code>.</p>
   </div>
   <div class="terminal">
     <div>Terminal <button type="button" id="copy" aria-live="polite">Copy commands</button></div>
-    <pre><code id="commands">git clone https://github.com/fseemann/paths.git
-cd paths
-bun install --frozen-lockfile
-bunx playwright install chromium --only-shell
-./index.ts render demo/orders.md --format svg --flow place-order --numbers -o checkout.svg</code></pre>
+    <pre><code id="commands">npm install -D @pathmd/cli playwright
+npx playwright install chromium --only-shell
+npx pathmd render orders.md --format svg --flow place-order --numbers -o checkout.svg</code></pre>
   </div>
 </section>
 <footer>
   <h2>Bring your own flowchart</h2>
-  <p>Name an arrow in Mermaid, like <code>Orders capture@--&gt; Payments</code>. Reference <code>capture</code> in a <a href="https://github.com/fseemann/paths#write-your-first-flow">marked Markdown list</a>. The list sets the order, so the same arrow can appear in more than one flow.</p>
+  <p>Name an arrow in Mermaid, like <code>Orders capture@--&gt; Payments</code>. Reference <code>capture</code> in a <a href="https://github.com/fseemann/pathmd#write-your-first-flow">marked Markdown list</a>. The list sets the order, so the same arrow can appear in more than one flow.</p>
   <p><a href="playground/widget.html">Order widget</a> · <a href="parcel/">Delivery map</a> · <a href="wiki/">Parcel handbook</a></p>
 </footer>
 </main>

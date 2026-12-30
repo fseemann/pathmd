@@ -1,6 +1,6 @@
 import { chmod, copyFile, mkdir } from "node:fs/promises";
 import { embeddedAssets } from "./assets";
-import { dependencies, devDependencies } from "../package.json";
+import { dependencies, devDependencies, version } from "../package.json";
 
 // Stage a separate, allowlisted package. The Bun development project stays private.
 const dir = "out/npm";
@@ -21,7 +21,7 @@ await copyFile("LICENSE", `${dir}/LICENSE`);
 await copyFile("npm/README.md", `${dir}/README.md`);
 const manifest = {
   name: "@pathmd/cli",
-  version: "0.1.0",
+  version,
   description: "Preview Markdown wikis and explore named paths through Mermaid diagrams",
   license: "MIT",
   repository: "github:fseemann/pathmd",
