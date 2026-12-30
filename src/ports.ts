@@ -17,6 +17,8 @@ export interface ParsedDocument extends DocumentModel {
 export interface Markdown {
   parse(source: string): ParsedDocument;
 }
+// A missing renderer affects the entire build, not a particular diagram.
+export class RendererUnavailable extends Error {}
 export interface DiagramRenderer {
   render(input: {
     code: string;

@@ -1,5 +1,5 @@
 import { basename, dirname, join, relative } from "node:path";
-import type { Services, SiteWriter, ParsedDocument } from "./ports";
+import { RendererUnavailable, type Services, type SiteWriter, type ParsedDocument } from "./ports";
 import { diagramSection, readDiagram, readFlows, SourceError, type Graph } from "./model";
 import {
   addDiagram,
@@ -209,6 +209,7 @@ export async function buildWiki(
               { ...block.presentation, all: true },
             );
           } catch (error) {
+            if (error instanceof RendererUnavailable) throw error;
             diagnostics.push(diagramError(error, origin));
             continue;
           }
@@ -248,6 +249,7 @@ export async function buildWiki(
           layout(entries, htmlPath(path), pageTitle, body, navigation.script(), defaults.theme),
         );
       } catch (err) {
+        if (err instanceof RendererUnavailable) throw err;
         throw Error(`${path}: ${(err as Error).message}`);
       }
     }

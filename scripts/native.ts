@@ -1,4 +1,5 @@
 import { embeddedAssets } from "./assets";
+import { version } from "playwright/package.json";
 const aot = Bun.argv.includes("--aot");
 const outfile = aot ? "out/paths-aot" : "out/paths";
 const result = await Bun.build({
@@ -12,7 +13,10 @@ const result = await Bun.build({
     autoloadDotenv: false,
     autoloadBunfig: false,
   },
-  define: await embeddedAssets(),
+  define: {
+    ...await embeddedAssets(),
+    PATHS_PLAYWRIGHT_VERSION: JSON.stringify(version),
+  },
 });
 if (!result.success) throw new AggregateError(result.logs);
 console.log(`${outfile}: ${Bun.file(outfile).size} bytes`);

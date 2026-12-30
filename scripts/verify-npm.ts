@@ -28,7 +28,9 @@ try {
   assert(existsSync(join(dir, "site/index.html")));
   run("render", "index.md", "--format", "widget", "-o", "../widget.html");
   assert(existsSync(join(dir, "widget.html")));
-  assert.throws(() => run("render", "index.md", "--format", "svg", "-o", "../map.svg"), /npm install .*playwright/);
+  assert.throws(() => run("render", "index.md", "--format", "svg", "-o", "../map.svg"),
+    /Playwright is missing[\s\S]*\n  npm install -D pathsmd playwright\n  npx playwright install chromium --only-shell\n/);
+  assert(!existsSync(join(dir, "map.svg")));
   const server = spawn("node", [cli], { cwd, env, stdio: ["ignore", "pipe", "inherit"] });
   const exited = once(server, "exit");
   try {
