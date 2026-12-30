@@ -19,13 +19,16 @@ try {
   const archive = execFileSync("npm", ["pack", "./out/npm", "--silent", "--pack-destination", dir], { encoding: "utf8" }).trim();
   execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", join(dir, archive)], { cwd: dir, stdio: "inherit" });
   assert(!existsSync(join(dir, "node_modules/playwright")));
-  const manifest = JSON.parse(readFileSync(join(dir, "node_modules/pathmd/package.json"), "utf8"));
-  assert.equal(manifest.name, "pathmd");
+  const packageName = "@pathmd/cli";
+  const manifest = JSON.parse(readFileSync(join(dir, "node_modules", packageName, "package.json"), "utf8"));
+  assert.equal(manifest.name, packageName);
   assert.deepEqual(manifest.bin, { pathmd: "pathmd.js" });
   assert(readdirSync(join(dir, "node_modules/.bin")).includes("pathmd"));
   assert(!existsSync(join(dir, "node_modules/.bin/paths")));
   assert(!existsSync(join(dir, "node_modules/.bin/pathsmd")));
-  assert.match(execFileSync("npx", ["--offline", "pathmd", "--help"], { cwd: dir, encoding: "utf8" }), /Usage: pathmd\b/);
+  for (const command of [packageName, "pathmd"]) {
+    assert.match(execFileSync("npx", ["--offline", command, "--help"], { cwd: dir, encoding: "utf8" }), /Usage: pathmd\b/);
+  }
   mkdirSync(cwd);
   copyFileSync("demo/orders.md", join(cwd, "index.md"));
   run("validate", "index.md");

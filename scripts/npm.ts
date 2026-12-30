@@ -20,11 +20,11 @@ await chmod(`${dir}/${bin}`, 0o755);
 await copyFile("LICENSE", `${dir}/LICENSE`);
 await copyFile("npm/README.md", `${dir}/README.md`);
 const manifest = {
-  name: "pathmd",
+  name: "@pathmd/cli",
   version: "0.1.0",
   description: "Preview Markdown wikis and explore named paths through Mermaid diagrams",
   license: "MIT",
-  repository: "github:fseemann/paths",
+  repository: "github:fseemann/pathmd",
   type: "module",
   engines: { node: ">=22" },
   bin: { pathmd: bin },
