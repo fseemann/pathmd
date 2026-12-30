@@ -50,6 +50,37 @@ for (const host of ["wiki", "showcase"]) {
       await checkFit();
       await page.setViewportSize({ width: 1440, height: 1200 });
       await checkFit();
+      if (host === "wiki") {
+        const [popup] = await Promise.all([
+          page.waitForEvent("popup", { timeout: 3000 }),
+          page.getByText("Open diagram", { exact: false }).click(),
+        ]);
+        popup.setDefaultTimeout(3000);
+        await popup.setViewportSize({ width: 1440, height: 1000 });
+        await popup.locator("aside button.row").first().click();
+        const canvas = popup.locator(".canvas"), panel = popup.locator("aside");
+        expect((await canvas.boundingBox())!.height).toBeGreaterThan(850);
+        const divider = popup.getByRole("separator", { name: "Resize steps" });
+        const width = (await panel.boundingBox())!.width;
+        await divider.press("ArrowLeft");
+        expect((await panel.boundingBox())!.width).toBeGreaterThan(width);
+        await divider.hover();
+        await popup.mouse.down();
+        await popup.mouse.move(960, 400);
+        await popup.mouse.up();
+        expect((await panel.boundingBox())!.width).toBeCloseTo(480, -1);
+        await popup.getByRole("button", { name: "Hide steps" }).click();
+        expect(await panel.isVisible()).toBeFalse();
+        expect((await canvas.boundingBox())!.width).toBeGreaterThan(1435);
+        await popup.getByRole("button", { name: "Show steps" }).click();
+        expect(await panel.getByText(/Step 1 of/).isVisible()).toBeTrue();
+        await popup.setViewportSize({ width: 390, height: 844 });
+        expect(await divider.isVisible()).toBeFalse();
+        const height = (await canvas.boundingBox())!.height;
+        await popup.getByRole("button", { name: "Hide steps" }).click();
+        expect((await canvas.boundingBox())!.height).toBeGreaterThan(height + 100);
+        expect(await popup.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844]);
+      }
     } finally {
       await browser.close();
       rmSync(dir, { recursive: true, force: true });

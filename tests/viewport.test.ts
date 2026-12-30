@@ -72,6 +72,34 @@ test("zoom, keyboard pan and fit keep the diagram layout stable", async () => {
   }
 });
 
+test("wheel zoom follows the pointer only while the diagram has focus", async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    const canvas = await mount(page, "full");
+    const svg = canvas.locator("svg");
+    const initial = (await svg.boundingBox())!;
+    const x = initial.x + initial.width / 4, y = initial.y + initial.height / 2;
+    const wheel = (ctrlKey = false) => svg.evaluate((el, args) =>
+      el.dispatchEvent(new WheelEvent("wheel", { ...args, deltaY: -120, bubbles: true, cancelable: true })),
+      { clientX: x, clientY: y, ctrlKey });
+    expect(await wheel()).toBeTrue();
+    await page.mouse.click(x, y);
+    expect(await wheel(true)).toBeTrue();
+    expect(await svg.boundingBox()).toEqual(initial);
+    expect(await wheel()).toBeFalse();
+    const after = (await svg.boundingBox())!;
+    expect(after.width).toBeGreaterThan(initial.width);
+    expect(after.x + after.width / 4).toBeCloseTo(x, 0);
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(width => document.querySelector("svg")!.getBoundingClientRect().width < width, after.width, { timeout: 2000 });
+    await page.locator("aside").click();
+    expect(await wheel()).toBeTrue();
+  } finally {
+    await browser.close();
+  }
+});
+
 test("compact mobile view supports pinch, drag and keyboard reset", async () => {
   const browser = await launch();
   try {

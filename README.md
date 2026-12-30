@@ -268,6 +268,10 @@ Widget URL settings override the initial selection, for example `?flow=track-shi
 
 Use `--toolbar zoom,fit` to omit Find node or `--toolbar none` to hide the toolbar while keeping flow tabs and steps. Override the exported setting with `?toolbar=find,fit` or `?toolbar=all`. Keyboard shortcuts, panning, pinch zoom and automatic step focus still work. `--controls none` hides the toolbar as well as flow controls.
 
+**Open diagram ↗** opens the widget in a new tab that fills the browser window. Click the canvas or tab into it, then use the mouse wheel to zoom around the pointer. Drag to pan and press `0` to fit. When the diagram is not focused, the wheel scrolls the page normally.
+
+Use **Hide steps** and **Show steps** to change the space available to the diagram without losing the selected step. On desktop, drag the divider or focus it and use the left and right arrow keys. Double-click the divider to reset its width.
+
 ## Authoring
 
 Put each diagram in its own `mermaid` fence. A diagram without a marked list renders as an overview, even when it’s the only diagram in the file. Paths uses the bundled Mermaid 11 renderer for shapes and layout. For example, both database notations work:

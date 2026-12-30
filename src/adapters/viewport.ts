@@ -120,6 +120,18 @@ export function mountViewport(
     pan(dx * shift, dy * shift);
   }
 
+  canvas.addEventListener("wheel", (event) => {
+    if (!event.deltaY || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        !canvas.matches(":focus-within") || (event.target as Element).closest(".viewport-tools")) return;
+    event.preventDefault();
+    const box = svg.getBoundingClientRect();
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+      : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
+    const delta = Math.max(-300, Math.min(300, event.deltaY * unit));
+    zoom(Math.exp(-delta / 500), event.clientX - box.left - box.width / 2,
+      event.clientY - box.top - box.height / 2);
+  }, { passive: false });
+
   const pointers = new Map<number, PointerEvent>();
   let dragged = false;
   canvas.addEventListener(
@@ -139,6 +151,7 @@ export function mountViewport(
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || pointers.size >= 2) return;
     if ((event.target as Element).closest(".viewport-tools, a")) return;
+    canvas.focus({ preventScroll: true });
     dragged = pointers.size > 0;
     // Capture on the original shape: capturing on the canvas retargets a
     // stationary click away from the SVG badge or interaction underneath.
@@ -188,7 +201,7 @@ export function mountViewport(
   canvas.setAttribute("role", "group");
   canvas.setAttribute(
     "aria-label",
-    "Diagram. Use plus and minus to zoom, arrows to pan, 0 to fit.",
+    "Diagram. Use the wheel or plus and minus to zoom, arrows to pan, 0 to fit.",
   );
   canvas.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;

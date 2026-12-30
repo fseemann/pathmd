@@ -75,10 +75,21 @@ section {
   overflow: hidden;
   box-shadow: 0 6px 20px #132f3707;
 }
+.flow-tools {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #dde4e2;
+}
+.toggle-steps {
+  flex: none;
+  margin-right: 10px;
+}
 #tabs {
+  flex: 1;
+  min-width: 0;
   padding: 14px;
   flex-wrap: wrap;
-  border-bottom: 1px solid #dde4e2;
+  overflow-wrap: anywhere;
 }
 #tabs button {
   border: 0;
@@ -89,8 +100,38 @@ section {
   color: white;
 }
 .layout {
+  position: relative;
+  --steps-width: 340px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) var(--steps-width);
+}
+.layout.steps-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+.steps-hidden aside,
+.steps-hidden .steps-grip {
+  display: none;
+}
+.steps-grip {
+  position: absolute;
+  right: calc(var(--steps-width) - 6px);
+  inset-block: 0;
+  width: 12px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.steps-grip::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 20px) 4px;
+  background: #92aaa5;
+  border-radius: 4px;
+}
+.steps-grip:is(:hover, :focus-visible, :active)::after {
+  background: #00816a;
+  inset-block: 0;
 }
 .canvas {
   position: relative;
@@ -229,6 +270,13 @@ pre {
   overflow: auto;
 }
 @media (max-width: 850px) {
+  .steps-grip {
+    display: none;
+  }
+  .toggle-steps {
+    font-size: 13px;
+    padding: 7px;
+  }
   .layout {
     display: block;
   }
@@ -262,9 +310,9 @@ pre {
     font-size: 21px;
   }
 }
-main[data-flows="false"] #tabs,
+main[data-flows="false"] .flow-tools,
 main[data-flows="false"] aside,
-main[data-controls="false"] #tabs,
+main[data-controls="false"] .flow-tools,
 main[data-controls="false"] .viewport-tools,
 main[data-controls="false"] aside {
   display: none;
@@ -309,9 +357,64 @@ body[data-theme="print"] {
 body[data-theme="print"] .canvas {
   background: white;
 }
+/* Only top-level widgets fill the window. Embedded widgets report their
+   content height to the parent and must not size themselves from it. */
+@media screen {
+  main.standalone section {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  main.standalone .flow-tools {
+    max-height: 32dvh;
+    overflow: auto;
+    flex: none;
+    align-items: flex-start;
+  }
+  main.standalone .toggle-steps {
+    position: sticky;
+    top: 6px;
+    margin-block: 6px;
+  }
+  main.standalone .layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  main.standalone .canvas {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  main.standalone .canvas:not(:has(.viewport-tools)) {
+    padding-top: 12px;
+  }
+  main.standalone .canvas > svg {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+}
+@media screen and (max-width: 850px) {
+  main.standalone .layout {
+    display: flex;
+    flex-direction: column;
+  }
+  main.standalone .canvas {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+  main.standalone aside {
+    flex: none;
+    max-height: 42%;
+  }
+}
 @media print {
   header,
-  #tabs,
+  .flow-tools,
+  .steps-grip,
   aside,
   .viewport-tools,
   button {

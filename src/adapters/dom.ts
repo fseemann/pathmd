@@ -1,5 +1,6 @@
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
+import { mountStepsPanel } from "./steps-panel";
 import { modes, themes, controls, parseToolbar } from "../presentation";
 import type { ViewerModel, Flow } from "../model";
 import type { Selection, Actions } from "../viewer";
@@ -85,6 +86,9 @@ export const dom: ViewerHost = {
     if (layout === "none") main.dataset.controls = "false";
     if (!model.flows.length) main.dataset.flows = "false";
     const canvas = document.querySelector<HTMLElement>(".canvas")!;
+    if (window === window.top && main.querySelector("section[data-widget]"))
+      main.classList.add("standalone");
+    if (model.flows.length && layout !== "none") mountStepsPanel(main);
     const map = canvas.querySelector("svg")!;
     const toolbar = parseToolbar(settings.get("toolbar")) ?? opts.toolbar;
     const viewport = mountViewport(canvas, layout, toolbar);

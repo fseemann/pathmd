@@ -48,7 +48,7 @@ function diagramPage(
 ) {
   const { source, diagrams } = doc;
   const { flows, edges, svg } = model;
-  const panel = `<section><div id="tabs"></div><div class="layout"><div class="canvas">${svg}</div><aside></aside></div></section>`;
+  const panel = `<section${widget ? ' data-widget' : ''}><div class="flow-tools"><div id="tabs"></div></div><div class="layout"><div class="canvas">${svg}</div><aside id="paths-steps"></aside></div></section>`;
   const html = widget
     ? panel
     : header +
