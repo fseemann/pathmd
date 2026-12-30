@@ -124,18 +124,12 @@ export async function readDiagram(
   doc: DocumentModel,
   renderer: DiagramRenderer,
   mode: RenderMode,
-  scope: "standalone" | "fragment" = "standalone",
   presentation?: ExportOptions,
 ): Promise<DiagramModel> {
   const { diagrams } = doc;
   if (diagrams.length !== 1)
-    throw new SourceError("P005", "Expected one Mermaid flowchart per section");
+    throw new SourceError("P005", "Expected one Mermaid diagram per section");
   const flows = readFlows(doc.flowBlocks);
-  if (!flows.length && scope === "standalone")
-    throw new SourceError(
-      "P005",
-      "Expected a paths:flow marker and a list of steps starting with `edgeId`",
-    );
   if (
     presentation?.flow !== undefined &&
     presentation.flow !== "overview"
@@ -164,10 +158,9 @@ export async function compile(
   doc: DocumentModel,
   renderer: DiagramRenderer,
   mode: RenderMode,
-  scope: "standalone" | "fragment" = "standalone",
   presentation?: ExportOptions,
 ) {
-  const result = await readDiagram(doc, renderer, mode, scope, presentation);
+  const result = await readDiagram(doc, renderer, mode, presentation);
   for (const [i, flow] of result.flows.entries())
     for (const [j, step] of flow.steps.entries())
       if (!Object.hasOwn(result.edges, step.id)) {
@@ -186,7 +179,7 @@ export interface CompiledSection {
 
 export async function compileDocument(doc: DocumentModel, renderer: DiagramRenderer, mode: RenderMode, options: ExportOptions) {
   const { diagrams, flowBlocks } = doc;
-  if (!diagrams.length) throw new SourceError("P005", "Provide at least one Mermaid flowchart");
+  if (!diagrams.length) throw new SourceError("P005", "Provide at least one Mermaid diagram");
   const multi = diagrams.length > 1;
   const orphan = flowBlocks[0];
   if (multi && orphan && orphan.marker.start < diagrams[0].start) {
@@ -201,7 +194,7 @@ export async function compileDocument(doc: DocumentModel, renderer: DiagramRende
     const part = diagramSection(doc, diagram, range.start, range.end);
     const matches = !multi || !selected || readFlows(part.flowBlocks).some(f => f.slug === options.flow);
     const presentation = matches ? options : { ...options, flow: "overview", step: undefined, steps: false };
-    const model = await compile(part, renderer, mode, multi ? "fragment" : "standalone", presentation);
+    const model = await compile(part, renderer, mode, presentation);
     sections.push({ doc: part, model, range, presentation });
   }
   if (selected && !sections.some(s => s.presentation.flow === options.flow))

@@ -90,7 +90,7 @@ export async function buildWiki(
         }));
         if (single && !blocks.length)
           diagnostics.push(
-            diagnostic("P005", path, "Provide at least one Mermaid flowchart"),
+            diagnostic("P005", path, "Provide at least one Mermaid diagram"),
           );
         const links = new Map<number, string>();
         for (const [index, link] of doc.links.entries()) {
@@ -193,7 +193,6 @@ export async function buildWiki(
                 : format === "github-markdown"
                   ? "snapshots"
                   : "interactive",
-              single && blocks.length === 1 ? "standalone" : "fragment",
             );
           } catch (error) {
             diagnostics.push(diagramError(error, origin));

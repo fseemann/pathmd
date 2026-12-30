@@ -18,10 +18,12 @@ function mermaidScript() {
 interface MermaidApi {
   initialize(options: object): void;
   mermaidAPI: {
+    getConfig(): { secure: string[] };
     getDiagramFromText(code: string): Promise<{
+      type: string;
       db: {
         getVertices(): Map<string, unknown>;
-        getEdges(): Array<{ id: string; start: string; end: string }>;
+        getEdges(): Array<{ id: string; start: string; end: string; isUserDefinedId: boolean }>;
       };
     }>;
   };
@@ -29,25 +31,6 @@ interface MermaidApi {
 }
 export const mermaid: DiagramRenderer = {
   async render({ code, mode, flows, presentation }) {
-    const ids = new Set<string>();
-    const locations: Graph["locations"] = Object.create(null);
-    for (const [index, line] of code.split("\n").entries()) {
-      if (line.trimStart().startsWith("%%")) continue;
-      for (const match of line.matchAll(/\b([\w-]+)@(?=[-.=~])/g)) {
-        const id = match[1];
-        const column = match.index + 1;
-        if (ids.has(id))
-          throw new SourceError(
-            "P002",
-            `duplicate edge: ${id}`,
-            index + 1,
-            column,
-            true,
-          );
-        locations[id] = { line: index + 1, column };
-        ids.add(id);
-      }
-    }
     const validate = mode === "validate";
     const browser = await launch();
 
@@ -56,13 +39,15 @@ export const mermaid: DiagramRenderer = {
       await page.route("**/*", (r) => r.abort());
       await page.addScriptTag(mermaidScript());
       const result = await page.evaluate(
-        async ({ code, validate }) => {
+        async ({ code, validate, snapshots }) => {
           const m = (window as Window & { mermaid?: MermaidApi }).mermaid!;
           m.initialize({
             startOnLoad: false,
             securityLevel: "strict",
-            // Static exports strip foreignObject; use native SVG text in every view.
+            // Static exports strip foreignObject. Don't let front matter
+            // switch labels back to HTML and silently erase their text.
             htmlLabels: false,
+            ...(snapshots && { secure: [...m.mermaidAPI.getConfig().secure, "htmlLabels"] }),
             theme: "base",
             themeVariables: {
               fontFamily: "Arial, sans-serif",
@@ -80,47 +65,48 @@ export const mermaid: DiagramRenderer = {
             },
           });
 
-          const graph = await m.mermaidAPI.getDiagramFromText(code);
-          const nodes = [...graph.db.getVertices().keys()];
-          const connections = graph.db
-            .getEdges()
-            .map((e): [string, string] => [e.start, e.end]);
-          if (validate)
-            return {
-              svg: "",
-              nodes,
-              connections,
-              edges: Object.fromEntries(
-                graph.db.getEdges().map((e) => [e.id, [e.start, e.end]]),
-              ) as Edges,
-            };
-          const { svg } = await m.render("map", code);
-          document.body.innerHTML = svg;
-          const paths = [
-            ...document.querySelectorAll<SVGPathElement>("path.flowchart-link"),
-          ];
-          const edges: Edges = {};
-          for (const e of graph.db.getEdges()) {
-            const path = paths.find((p) => p.dataset.id === e.id);
-            if (!path) continue;
-            edges[e.id] = [e.start, e.end];
+          // Prefer the original input so valid labels and node IDs are never
+          // rewritten. Accept lowercase classdef declarations as a fallback.
+          const graph = await m.mermaidAPI.getDiagramFromText(code).catch(error => {
+            const normalized = code.replace(/^([ \t]*)classdef(?=[ \t]+[\w,-]+[ \t]+[\w-]+:)/gm, "$1classDef");
+            if (normalized === code) throw error;
+            code = normalized;
+            return m.mermaidAPI.getDiagramFromText(code);
+          });
+          // Only Mermaid flowcharts expose the graph API used by Paths.
+          const flowchart = graph.type.startsWith("flowchart");
+          const nodes = flowchart ? [...graph.db.getVertices().keys()] : [];
+          const links = flowchart ? graph.db.getEdges() : [];
+          const connections = links.map((e): [string, string] => [e.start, e.end]);
+          const edges: Edges = Object.fromEntries(links
+            .filter(e => e.isUserDefinedId)
+            .map(e => [e.id, [e.start, e.end]]));
+          if (validate) return { svg: "", nodes, connections, edges };
+          document.body.innerHTML = (await m.render("map", code)).svg;
+          const svg = document.querySelector("svg")!;
+          if (!flowchart) {
+            svg.dataset.mermaidNative = "";
+            return { nodes, connections, svg: svg.outerHTML, edges };
           }
-          for (const n of document.querySelectorAll<SVGGElement>("g.node"))
+          const paths = new Set(Array.from(svg.querySelectorAll<SVGPathElement>(
+            "path.flowchart-link"), path => path.dataset.id));
+          for (const id of Object.keys(edges)) if (!paths.has(id)) delete edges[id];
+          for (const n of svg.querySelectorAll<SVGGElement>("g.node")) {
             n.dataset.node = n.id
               .replace(/^map-flowchart-/, "")
               .replace(/-\d+$/, "");
+          }
           return {
             nodes,
             connections,
-            svg: document.querySelector("svg")!.outerHTML,
+            svg: svg.outerHTML,
             edges,
           };
         },
-        { code, validate },
+        { code, validate, snapshots: mode === "snapshots" },
       );
-      const edges = Object.fromEntries(
-        Object.entries(result.edges).filter(([id]) => ids.has(id)),
-      );
+      const { edges } = result;
+      const locations = edgeLocations(code, edges);
       const images =
         mode === "snapshots"
           ? await snapshots(
@@ -137,13 +123,31 @@ export const mermaid: DiagramRenderer = {
         },
         edges,
         images,
-        edgeCount: Object.keys(result.edges).length,
+        edgeCount: result.connections.length,
       };
     } finally {
       await browser.close();
     }
   },
 };
+
+// Mermaid silently renames duplicate edge IDs. Scan for source positions only
+// for IDs the parser actually identified as named edges, not shape metadata.
+function edgeLocations(code: string, edges: Edges) {
+  const locations: Graph["locations"] = Object.create(null);
+  for (const [index, line] of code.split("\n").entries()) {
+    if (line.trimStart().startsWith("%%")) continue;
+    for (const match of line.matchAll(/"[^"]*"|\b([\w-]+)@(?=[<ox]?[-.=~])/g)) {
+      const id = match[1];
+      if (!id || !Object.hasOwn(edges, id)) continue;
+      const column = match.index + 1;
+      if (locations[id])
+        throw new SourceError("P002", `duplicate edge: ${id}`, index + 1, column, true);
+      locations[id] = { line: index + 1, column };
+    }
+  }
+  return locations;
+}
 
 // Install only trusted adapter code. Document strings cross the browser
 // boundary as data, never interpolated into script source.

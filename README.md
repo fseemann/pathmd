@@ -223,7 +223,20 @@ Use `--toolbar zoom,fit` to omit Find node or `--toolbar none` to hide the toolb
 
 ## Authoring
 
-Put each flowchart in its own `mermaid` fence. A marked list belongs to the preceding chart until the next fence. Edge IDs and flow names are local to each chart, so both charts below can use `send` and `Retry`:
+Put each diagram in its own `mermaid` fence. A diagram without a marked list renders as an overview, even when it’s the only diagram in the file. Paths uses the bundled Mermaid 11 renderer for shapes and layout. For example, both database notations work:
+
+```mermaid
+flowchart LR
+  Orders[(Orders)]:::store replicate@-->|Copy| Archive@{ shape: cyl, label: "Archive" }
+  classDef store fill:#123456,stroke:#ff9900,color:#ffffff,stroke-width:3px
+  class Archive store
+```
+
+Apply a CSS class with `:::store` or `class Archive store`. Use `classDef` for compatibility with other Mermaid tools. Paths also accepts `classdef` at the start of a declaration line.
+
+Other diagram types, such as sequence, class and ER diagrams, render as overviews. Named-edge flows, step highlighting and node search are specific to flowcharts. Rendering runs offline with Mermaid’s strict security settings: don’t rely on external assets, custom icon packs or JavaScript callbacks. Static SVG exports use native SVG text and omit embedded HTML.
+
+A marked list belongs to the preceding chart until the next fence. Edge IDs and flow names are local to each chart, so both charts below can use `send` and `Retry`:
 
 ````markdown
 ```mermaid
@@ -243,7 +256,7 @@ Warehouse send@--> Carrier
 1. `send` Request pickup again.
 ````
 
-Use unique alphanumeric edge IDs within a chart (`A action@--> B`) and no edge labels. A standalone file with just one chart requires at least one flow. In a multi-chart file, a chart without flows shows its overview. Mark each flow with a comment on its own line immediately before a top-level ordered or unordered list:
+Give each arrow used in a flow a unique ID within the chart (`A action@--> B`). Edge labels are optional (`A action@-->|Save| B`). Mark each flow with a comment on its own line immediately before a top-level ordered or unordered list:
 
 ```markdown
 ### Track shipment

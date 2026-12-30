@@ -45,7 +45,7 @@ export function mountViewport(
     const items = svg.querySelectorAll<SVGGraphicsElement>(
       picker?.value
         ? `g.node[data-node="${CSS.escape(picker.value)}"]`
-        : "g.node.active, path.flowchart-link.active, g.edgeLabel.active, g[data-badge]",
+        : ':is(g.node, path.flowchart-link, g.edgeLabel)[data-state="active"], g[data-badge]',
     );
     const boxes = Array.from(items, (el) => el.getBoundingClientRect()).filter(
       (b) => b.width || b.height,

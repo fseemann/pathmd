@@ -2,32 +2,52 @@ import type { Presentation } from "../presentation";
 
 // Also serialized into the renderer's Chromium page. Keep all helpers local.
 export function paint(svg: SVGSVGElement, p: Presentation): void {
+  if (svg.hasAttribute("data-mermaid-native")) {
+    // Native diagrams retain Mermaid's light foreground palette in every view.
+    svg.style.backgroundColor ||= "#ffffff";
+    return;
+  }
   const { theme } = p;
   const create = <K extends keyof SVGElementTagNameMap>(tag: K) =>
     svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", tag);
-  const color = (el: SVGElement, property: string, value: string) =>
+  // Start each selection from Mermaid's styles, including classDef/linkStyle.
+  for (const el of svg.querySelectorAll<SVGElement>("[data-paths-style]")) {
+    el.style.cssText = el.dataset.pathsStyle!;
+    delete el.dataset.pathsStyle;
+  }
+  const color = (el: SVGElement, property: string, value: string) => {
+    if (el.isConnected) el.dataset.pathsStyle ??= el.style.cssText;
     el.style.setProperty(property, value, "important");
+  };
   svg.style.backgroundColor = theme.background;
   svg
     .querySelectorAll("[data-paint-defs],g[data-badge]")
     .forEach((el) => el.remove());
-  for (const text of svg.querySelectorAll<SVGElement>("text,tspan"))
-    color(text, "fill", theme.text);
-  for (const rect of svg.querySelectorAll<SVGElement>(
-    ".cluster rect,.edgeLabel rect",
-  )) {
-    color(rect, "fill", theme.surface);
-    if (rect.closest(".cluster")) color(rect, "stroke", theme.line);
+  if (theme.name !== "light") {
+    // Let nested tspans inherit the label's classDef color.
+    for (const text of svg.querySelectorAll<SVGElement>("text"))
+      if (!text.style.fill) color(text, "fill", theme.text);
+    for (const rect of svg.querySelectorAll<SVGElement>(".cluster rect,.edgeLabel rect")) {
+      if (!rect.style.fill) color(rect, "fill", theme.surface);
+      if (rect.closest(".cluster") && !rect.style.stroke) color(rect, "stroke", theme.line);
+    }
   }
 
+  // Decide before the first paint, including classDefs not assigned to a node.
+  // Legacy state classes are aliases only when Mermaid doesn't own them.
+  svg.dataset.pathsStateClasses ??= svg.querySelector(".active,.completed,.dim") ||
+    [...svg.querySelectorAll("style")].some(style => /\.(active|completed|dim)(?![\w-])/.test(style.textContent ?? ""))
+    ? "off" : "on";
   function state(el: SVGElement, states: Presentation["edges"], id: string) {
     const value = Object.hasOwn(states, id) ? states[id] : p.fallback;
     el.dataset.state = value;
-    el.classList.toggle("active", value === "active");
-    el.classList.toggle("completed", value === "completed");
-    el.classList.toggle("dim", value === "dimmed");
-    el.style.opacity = value === "dimmed" ? String(theme.dim) : "";
-    el.style.display = value === "hidden" ? "none" : "";
+    if (svg.dataset.pathsStateClasses === "on") {
+      el.classList.toggle("active", value === "active");
+      el.classList.toggle("completed", value === "completed");
+      el.classList.toggle("dim", value === "dimmed");
+    }
+    if (value === "dimmed") color(el, "opacity", String(theme.dim));
+    if (value === "hidden") color(el, "display", "none");
     return value === "active"
       ? theme.active
       : value === "completed"
@@ -39,13 +59,23 @@ export function paint(svg: SVGSVGElement, p: Presentation): void {
   for (const node of nodes) {
     const stroke = state(node, p.nodes, node.dataset.node!);
     const active = node.dataset.state === "active";
+    if (!active && node.dataset.state !== "completed" && theme.name === "light") continue;
     for (const shape of node.querySelectorAll<SVGElement>(
-      ".label-container, rect, path, circle, ellipse, polygon",
+      "rect, path, circle, ellipse, polygon, polyline, line",
     )) {
-      if (shape.closest(".label")) continue;
-      color(shape, "stroke", stroke);
-      color(shape, "stroke-width", active ? "2px" : "1px");
-      color(shape, "fill", active ? theme.fill : theme.surface);
+      if (shape.closest(".label,defs,clipPath,mask")) continue;
+      // Compound shapes have open strokes, solid symbols and transparent
+      // overlays. Only tint the default surface, never every path in a node.
+      // Mermaid uses CSS for simple shapes and explicit base-theme attributes
+      // for compound ones. Leave fill="none" and stroke="none" intact.
+      const border = shape.getAttribute("stroke");
+      const fill = shape.getAttribute("fill");
+      if (!shape.style.stroke && (!border || border === "#9fb2bb")) {
+        color(shape, "stroke", stroke);
+        if (active && !shape.style.strokeWidth) color(shape, "stroke-width", "2px");
+      }
+      if (!shape.style.fill && (fill === "#ffffff" || (!fill && shape.matches(".label-container, .label-container > circle"))))
+        color(shape, "fill", active ? theme.fill : theme.surface);
     }
   }
 
@@ -62,13 +92,20 @@ export function paint(svg: SVGSVGElement, p: Presentation): void {
   )) {
     const id = path.dataset.id!;
     paths.set(id, path);
-    const stroke = state(path, p.edges, id);
+    let stroke = state(path, p.edges, id);
+    const focused = path.dataset.state === "active" || path.dataset.state === "completed";
+    if (!focused && theme.name === "light") {
+      for (const attr of ["marker-start", "marker-end"]) {
+        const original = path.getAttribute(`data-${attr}`);
+        if (original) path.setAttribute(attr, original);
+      }
+      continue;
+    }
+    if (!focused && path.style.stroke) stroke = path.style.stroke;
     color(path, "stroke", stroke);
-    color(
-      path,
-      "stroke-width",
-      path.dataset.state === "active" ? "3px" : "2px",
-    );
+    if (path.dataset.state === "active" && !path.style.strokeWidth &&
+        !path.classList.contains("edge-thickness-thick"))
+      color(path, "stroke-width", "3px");
     for (const attr of ["marker-start", "marker-end"]) {
       const original =
         path.getAttribute(`data-${attr}`) ?? path.getAttribute(attr);

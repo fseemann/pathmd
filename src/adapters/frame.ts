@@ -8,15 +8,19 @@ export function frame(svg: SVGSVGElement, p: Presentation): void {
     el.textContent = text;
     return el;
   };
+  const overview = p.fallback === "default";
+  const title = overview && svg.querySelector(":scope > title")?.textContent;
+  const description = overview && svg.querySelector(":scope > desc")?.textContent;
   svg
     .querySelectorAll(":scope > title, :scope > desc")
     .forEach((el) => el.remove());
-  svg.prepend(element("title", p.title), element("desc", p.description));
+  svg.prepend(element("title", title || p.title), element("desc", description || p.description));
   svg.removeAttribute("aria-labelledby");
   svg.removeAttribute("aria-describedby");
   svg.removeAttribute("aria-label");
   svg.setAttribute("role", "img");
-  svg.style.backgroundColor = theme.background;
+  const native = svg.hasAttribute("data-mermaid-native");
+  if (!native) svg.style.backgroundColor = theme.background;
   svg.style.maxWidth = "none";
   const box = svg.viewBox.baseVal;
   if (p.preset !== "diagram") {
@@ -31,7 +35,7 @@ export function frame(svg: SVGSVGElement, p: Presentation): void {
       y: number,
       size: number,
       bold: boolean,
-      color = theme.text,
+      color = native ? "#172f3b" : theme.text,
     ) => {
       const text = element("text", value);
       text.setAttribute("x", String(x));

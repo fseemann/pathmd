@@ -106,15 +106,18 @@ test("real diagram badges number marked list items by position", async () => {
     '- `save` Second.',
     '- `go` Again.',
   ].join('\n'));
-  const { images } = await compile(doc, mermaid, "snapshots", "standalone", { all: true, numbers: true });
+  const { images } = await compile(doc, mermaid, "snapshots", { all: true, numbers: true });
   for (const slug of ["ordered", "bullets"]) {
     const badges = [...images[slug].matchAll(/<g data-badge="([^"]+)"[^>]*>[\s\S]*?<text[^>]*>([^<]+)<\/text><\/g>/g)];
     expect(Object.fromEntries(badges.map(([, edge, numbers]) => [edge, numbers]))).toEqual({ go: "1, 3", save: "2" });
   }
 }, 15000);
 
+test("an unmarked list leaves a standalone diagram in overview", async () => {
+  expect((await read('## Implicit\n\n1. `go`')).flows).toEqual([]);
+});
+
 test.each([
-  ['## Implicit\n\n1. `go`', 'P005', 1, 1],
   ['<!-- paths:flow -->\n1. `go`', 'P003', 6, 1],
   ['<!-- paths:flow " " -->\n1. `go`', 'P003', 6, 1],
   ['<!-- paths:flow "Overview" -->\n1. `go`', 'P003', 6, 1],
