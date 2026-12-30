@@ -14,20 +14,21 @@ const result = await Bun.build({
 if (!result.success) throw new AggregateError(result.logs);
 const source = await result.outputs[0].text();
 await mkdir(dir, { recursive: true });
-await Bun.write(`${dir}/paths.js`, source.replace(/^#![^\n]*/, "#!/usr/bin/env node"));
-await chmod(`${dir}/paths.js`, 0o755);
+const bin = "pathmd.js";
+await Bun.write(`${dir}/${bin}`, source.replace(/^#![^\n]*/, "#!/usr/bin/env node"));
+await chmod(`${dir}/${bin}`, 0o755);
 await copyFile("LICENSE", `${dir}/LICENSE`);
 await copyFile("npm/README.md", `${dir}/README.md`);
 const manifest = {
-  name: "pathsmd",
+  name: "pathmd",
   version: "0.1.0",
   description: "Preview Markdown wikis and explore named paths through Mermaid diagrams",
   license: "MIT",
   repository: "github:fseemann/paths",
   type: "module",
   engines: { node: ">=22" },
-  bin: { paths: "paths.js" },
-  files: ["paths.js"],
+  bin: { pathmd: bin },
+  files: [bin],
   dependencies: {
     jsdom: dependencies.jsdom,
     "jsonc-parser": dependencies["jsonc-parser"],

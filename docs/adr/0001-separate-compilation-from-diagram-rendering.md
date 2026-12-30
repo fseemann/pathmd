@@ -6,13 +6,13 @@ status: accepted
 
 ## Context
 
-Paths originally rendered Mermaid to SVG at build time, even for HTML widgets. An iframe only embeds the resulting HTML document. It does not require the build machine to run Chromium. The browser dependency comes from computing the diagram layout and measuring text before writing the document.
+pathmd originally rendered Mermaid to SVG at build time, even for HTML widgets. An iframe only embeds the resulting HTML document. It does not require the build machine to run Chromium. The browser dependency comes from computing the diagram layout and measuring text before writing the document.
 
-The intended release artifact is the Paths CLI. The demo wiki, playground, full interactive viewer and browser test tooling are not release artifacts. Contributors should still be able to read and edit the Markdown without Paths.
+The intended release artifact is the pathmd CLI. The demo wiki, playground, full interactive viewer and browser test tooling are not release artifacts. Contributors should still be able to read and edit the Markdown without pathmd.
 
 ## Decision
 
-Treat Paths as a Markdown compiler. Choose when to render based on what the output must contain:
+Treat pathmd as a Markdown compiler. Choose when to render based on what the output must contain:
 
 | Output | Proposed behavior |
 | --- | --- |

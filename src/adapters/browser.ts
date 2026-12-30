@@ -17,10 +17,10 @@ export async function launch() {
     if (!/Cannot find (?:package|module) ['"]playwright['"]/.test(cause.message)) throw cause;
     throw new RendererUnavailable(`Playwright is missing. For SVG and GitHub Markdown exports, run in your project:
 
-  npm install -D pathsmd playwright
+  npm install -D pathmd playwright
   ${installShell}
 
-Then retry your original arguments with npx paths.
+Then retry your original arguments with npx pathmd.
 ${alternative}`, { cause });
   });
   const start = async (options?: Parameters<typeof chromium.launch>[0]) => {
@@ -31,7 +31,7 @@ ${alternative}`, { cause });
       // Let Playwright resolve its own revision and custom browser cache.
       const message = cause instanceof Error ? cause.message : String(cause);
       if (message.includes("Executable doesn't exist")) {
-        throw new RendererUnavailable(`Chromium headless shell is missing. Install it for the user running Paths:
+        throw new RendererUnavailable(`Chromium headless shell is missing. Install it for the user running pathmd:
 
   ${installShell}
 

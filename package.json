@@ -1,10 +1,10 @@
 {
-  "name": "paths",
+  "name": "pathmd",
   "module": "index.ts",
   "type": "module",
   "private": true,
   "bin": {
-    "paths": "./index.ts"
+    "pathmd": "./index.ts"
   },
   "scripts": {
     "build:native": "bun scripts/native.ts",

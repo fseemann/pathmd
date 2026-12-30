@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 import type { CompiledSection, DiagramModel, ViewerModel } from "./model";
 import type { ParsedDocument, ViewerAssets } from "./ports";
 import { escapeHtml } from "./escape";
-const header = `<header><b>⌘ &nbsp; PATHS</b> / Architecture wiki <button id="download">↓ Markdown</button></header>`;
+const header = `<header><b>⌘ &nbsp; pathmd</b> / Architecture wiki <button id="download">↓ Markdown</button></header>`;
 
 function page(title: string, css: string, widget: boolean, body: string, id: string, data: object) {
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
   const style = widget ? "main{width:100%;padding:0}body{background:transparent}" : "";
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${widget ? "Paths diagram" : escapeHtml(title)}</title><style>${css}${style}</style><body><main>${body}</main><script type="application/json" id="${id}">${json}</script>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${widget ? "pathmd diagram" : escapeHtml(title)}</title><style>${css}${style}</style><body><main>${body}</main><script type="application/json" id="${id}">${json}</script>`;
 }
 
 // Only the trusted offline bundle can run. srcdoc children inherit this policy.

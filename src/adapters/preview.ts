@@ -1,5 +1,5 @@
 import { documents } from "./files";
-import { userConfigPath } from "../config";
+import { userConfigPaths } from "../config";
 import { previewClient } from "./preview-client";
 import {
   createReadStream,
@@ -128,9 +128,8 @@ export async function servePreview(
     // subdirectories and deletions without following links or watching deps.
     function snapshot() {
       try {
-        const user = userConfigPath();
         return JSON.stringify([
-          documents.isFile?.(user) ? documents.revision!(user) : null,
+          userConfigPaths().map(path => documents.isFile?.(path) ? documents.revision!(path) : null),
           documents
             .list(root)
             .map((path) => [path, documents.revision!(join(root, path))]),
@@ -168,7 +167,7 @@ export async function servePreview(
           const snapshotGeneration = generation;
           const html = asset
             ? await readFile(asset.file, "utf8")
-            : "<!doctype html><html><meta charset=utf-8><title>Paths preview</title><body>Waiting for index.html</body></html>";
+            : "<!doctype html><html><meta charset=utf-8><title>pathmd preview</title><body>Waiting for index.html</body></html>";
           const script = `<script>(${previewClient.toString()})(${version},${snapshotGeneration})</script>`;
           // Install before the viewer reads its initial settings, after charset.
           const offset =

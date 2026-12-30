@@ -47,7 +47,7 @@ flowchart LR
 
 The warehouse starts only after the paid order event arrives.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `submit` Send the cart ID from the app.
 2. `validate` Check the cart contents.
 3. `quote` Refresh the price before charging.
@@ -67,7 +67,7 @@ The warehouse starts only after the paid order event arrives.
 
 ## Browse offers
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `browse` Search for a product.
 2. `match` Find matching product IDs.
 3. `details` Fetch product descriptions.
@@ -76,7 +76,7 @@ The warehouse starts only after the paid order event arrives.
 
 ## Review risk
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `submit` Submit a high-value cart.
 2. `order` Open a pending order.
 3. `charge` Send the payment for review.
@@ -85,14 +85,14 @@ The warehouse starts only after the paid order event arrives.
 
 ## Track a parcel
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 - `track` Open the tracking page.
 - `read` Look up the last known scan.
 - `refresh` Ask the carrier for a newer scan if the record is stale.
 
 ## Send an alert
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `push` Receive a signed delivery scan.
 2. `append` Save the scan once.
 3. `notify` Schedule a delivery notification.
@@ -100,7 +100,7 @@ The warehouse starts only after the paid order event arrives.
 
 ## Return an item
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `request` Start a return at the support desk.
 2. `verify` Check the original order.
 3. `inspect` Confirm the item is resalable.
@@ -110,14 +110,14 @@ The warehouse starts only after the paid order event arrives.
 
 ## Restock a return
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `request` Find the returned item.
 2. `inspect` Verify the seal is intact.
 3. `restock` Add the unit back to inventory.
 
 ## Hold stock
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `order` Create an order.
 2. `reserve` Reserve the requested quantities.
 3. `hold` Persist the hold before confirming availability.

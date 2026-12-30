@@ -19,8 +19,8 @@ if (window === window.top) {
       @media(max-width:520px){.row{gap:10px;font-size:13px;flex-wrap:wrap}.brand{font-size:17px}.start{display:none}}
       @media(max-width:365px){.row{gap:7px;font-size:12px}.brand{font-size:16px}}
     </style>
-    <div role="navigation" aria-label="Paths examples" class="row">
-      <a class="brand" href="index.html">Paths</a>
+    <div role="navigation" aria-label="pathmd examples" class="row">
+      <a class="brand" href="index.html">pathmd</a>
       <a href="playground/index.html">Playground</a>
       <a class="start" href="index.html#start">Get started</a>
       <details><summary>Examples</summary><div class="menu">
@@ -60,7 +60,7 @@ if (window === window.top) {
     const title = content.querySelector(":scope > h1") || document.createElement("h1");
     if (!title.textContent) {
       title.textContent = section === "wiki" ? "Parcel handbook" : "Order widget";
-      document.title = `${title.textContent} · Paths`;
+      document.title = `${title.textContent} · pathmd`;
     }
     row.append(title);
     if (download) row.append(download);

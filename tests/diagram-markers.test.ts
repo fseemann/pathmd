@@ -5,6 +5,20 @@ const graph = "```mermaid\nflowchart LR\nA --> B\n```";
 const marker = "<!-- paths:diagram numbers=true toolbar=zoom,fit -->";
 const shared = "[System architecture](system.md)";
 
+test("canonical markers win over adjacent legacy markers in either order", () => {
+  const diagram = [marker, "<!-- pathmd:diagram numbers=false -->"];
+  const flow = ['<!-- paths:flow "Old" -->', '<!-- pathmd:flow "New" -->'];
+  for (const reverse of [false, true]) {
+    if (reverse) { diagram.reverse(); flow.reverse(); }
+    const doc = markdown.parse([...diagram, graph, "", ...flow, "1. `go` Run"].join("\n"));
+    expect(doc.diagramErrors).toEqual([]);
+    expect(doc.diagrams[0].presentation).toEqual({ numbers: false });
+    expect(doc.flowBlocks).toHaveLength(1);
+    expect(doc.flowBlocks[0]).toMatchObject({ title: "New", list: { steps: [{ edge: "go" }] } });
+    expect(doc.html()).not.toMatch(/(?:pathmd|paths):(flow|diagram)/);
+  }
+});
+
 test("diagram markers apply only to the next fence or shared reference without shifting embeds", () => {
   const doc = markdown.parse([
     "- Intro", marker, "", graph,

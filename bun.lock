@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "paths",
+      "name": "pathmd",
       "dependencies": {
         "jsdom": "26",
         "jsonc-parser": "^3.3.1",

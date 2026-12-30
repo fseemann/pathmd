@@ -22,9 +22,9 @@ test("help lists commands and explains each without requiring input", () => {
     expect(overview.text).toContain(command);
     const help = cli(command, "--help");
     expect(help.code).toBe(0);
-    expect(help.text).toContain(`Usage: paths ${command} `);
+    expect(help.text).toContain(`Usage: pathmd ${command} `);
     expect(help.text).toContain(flag);
-    expect(help.text).toContain(`Example: paths ${command} `);
+    expect(help.text).toContain(`Example: pathmd ${command} `);
   }
 });
 test("validate checks named edges and rejects ambiguous flows without writing HTML", async () => {

@@ -1,6 +1,6 @@
 # Parcel handbook
 
-Follow an order from checkout to a doorstep, or trace a return back to the original payment. This fictional platform is a working example of a wiki built with Paths.
+Follow an order from checkout to a doorstep, or trace a return back to the original payment. This fictional platform is a working example of a wiki built with pathmd.
 
 ## Start with a customer journey
 
@@ -20,7 +20,7 @@ flowchart LR
 
 ## Buy and deliver
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `submit` Accept the basket and give the shopper an order number.
 2. `hold` Reserve the units before charging the customer.
 3. `charge` Record the payment reference on the order.
@@ -29,7 +29,7 @@ flowchart LR
 
 ## Return a parcel
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `returnItem` Check which lines are eligible for a return.
 2. `credit` Refund the inspected items against the original charge.
 3. `restock` Return only sellable units to available stock.

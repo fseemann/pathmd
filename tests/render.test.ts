@@ -219,7 +219,7 @@ test("widget omits wiki and supports CLI focus plus one-based URL override", asy
   );
   const html = await Bun.file(file).text();
   expect(html.includes(paragraph)).toBe(false);
-  expect(html).toContain("<title>Paths diagram</title>");
+  expect(html).toContain("<title>pathmd diagram</title>");
   const browser = await launch();
   try {
     const p = await browser.newPage();

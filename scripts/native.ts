@@ -1,7 +1,7 @@
 import { embeddedAssets } from "./assets";
 import { version } from "playwright/package.json";
 const aot = Bun.argv.includes("--aot");
-const outfile = aot ? "out/paths-aot" : "out/paths";
+const outfile = aot ? "out/pathmd-aot" : "out/pathmd";
 const result = await Bun.build({
   entrypoints: ["index.ts"],
   target: "bun",

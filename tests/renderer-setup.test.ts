@@ -16,7 +16,7 @@ test("missing Chromium gives one setup instruction, not a diagram error per wiki
       });
       const message = result.stderr.toString();
       expect(result.exitCode).toBe(1);
-      expect(message).toStartWith("paths: Chromium headless shell is missing");
+      expect(message).toStartWith("pathmd: Chromium headless shell is missing");
       expect(message.match(/npx playwright install chromium --only-shell/g)).toHaveLength(1);
       expect(message).not.toMatch(/P006|Executable doesn't exist|Playwright Team|npm install/);
       expect(result.stdout.toString()).toBe("");

@@ -4,7 +4,7 @@ import { parseDiagramOptions } from "../config";
 import type { Markdown, ParsedDocument } from "../ports";
 import { SourceError, type Heading, type DiagramBlock, type FlowBlock, type FlowStep, type Reference } from "../model";
 
-const marker = /^<!--[ \t]*paths:flow(?:[ \t]+"([^"\n]*?)")?[ \t]*-->[ \t]*$/;
+const marker = /^<!--[ \t]*(?:pathmd|paths):flow(?:[ \t]+"([^"\n]*?)")?[ \t]*-->[ \t]*$/;
 
 function parser() {
   const md = new MarkdownIt({ html: false }).use(prose);
@@ -14,10 +14,11 @@ function parser() {
     if (state.level !== 0 && !(silent && state.sCount[line] < state.blkIndent)) return false;
     if (state.sCount[line] >= 4) return false;
     const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
-    const match = /^<!--[ \t]*paths:(flow|diagram)\b/.exec(text);
+    const match = /^<!--[ \t]*(pathmd|paths):(flow|diagram)\b/.exec(text);
     if (!match) return false;
     if (!silent) {
-      const token = state.push(`paths_${match[1]}`, "", 0);
+      const token = state.push(`paths_${match[2]}`, "", 0);
+      token.meta = { canonical: match[1] === "pathmd" };
       token.map = [line, line + 1];
       token.content = text;
       state.line = line + 1;
@@ -29,6 +30,32 @@ function parser() {
 
 type Tokens = ReturnType<ReturnType<typeof parser>["parse"]>;
 
+// Adjacent aliases mark one target. Keep the canonical content and consume
+// the whole group; same-prefix duplicates stay unchanged.
+function preferCanonicalMarkers(tokens: Tokens, lines: string[]): Tokens {
+  const result: Tokens = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const first = tokens[i];
+    if (first.type !== "paths_flow" && first.type !== "paths_diagram") {
+      result.push(first);
+      continue;
+    }
+    let end = i + 1;
+    while (tokens[end]?.type === first.type &&
+      lines.slice(tokens[end - 1].map![1], tokens[end].map![0]).every(line => !line.trim())) end++;
+    const run = tokens.slice(i, end);
+    const canonical = run.filter(token => token.meta?.canonical);
+    if (canonical.length === 1 && run.length > 1) {
+      const token = canonical[0];
+      token.meta = { sourceLine: token.map![0] };
+      token.map = [first.map![0], run.at(-1)!.map![1]];
+      result.push(token);
+    } else result.push(...run);
+    i = end - 1;
+  }
+  return result;
+}
+
 function inlineTitle(token?: Tokens[number]) {
   if (!token?.children?.some(child => child.type === "paths_open")) return token?.content ?? "";
   return token.children.map(child => child.type === "softbreak" ? " " : child.content).join("");
@@ -39,8 +66,9 @@ function applyDiagramMarkers(markers: Tokens, targets: Map<number, DiagramBlock 
   let previousTargetLine = -1;
   for (const [i, token] of markers.entries()) {
     const [start, end] = token.map!;
-    const column = lines[start].indexOf("<!--") + 1;
-    const report = (message: string) => errors.push(new SourceError("P009", message, start + 1, column));
+    const sourceLine = typeof token.meta?.sourceLine === "number" ? token.meta.sourceLine : start;
+    const column = lines[sourceLine].indexOf("<!--") + 1;
+    const report = (message: string) => errors.push(new SourceError("P009", message, sourceLine + 1, column));
     // Markdown can consume nonblank lines (e.g. link definitions) without emitting tokens.
     let next = end;
     while (next < lines.length && !lines[next].trim()) next++;
@@ -50,13 +78,13 @@ function applyDiagramMarkers(markers: Tokens, targets: Map<number, DiagramBlock 
       report("Duplicate diagram marker; use one marker per diagram");
       continue;
     }
-    const match = /^(<!--[ \t]*paths:diagram[ \t]+)(\S.*?)-->[ \t]*$/.exec(token.content);
+    const match = /^(<!--[ \t]*(?:pathmd|paths):diagram[ \t]+)(\S.*?)-->[ \t]*$/.exec(token.content);
     if (!match || match[2].includes("-->")) {
-      report("Malformed diagram marker; expected <!-- paths:diagram key=value -->");
+      report("Malformed diagram marker; expected <!-- pathmd:diagram key=value -->");
       continue;
     }
     try {
-      const options = parseDiagramOptions(match[2].trimEnd(), start + 1, column + match[1].length);
+      const options = parseDiagramOptions(match[2].trimEnd(), sourceLine + 1, column + match[1].length);
       const target = targets.get(next);
       if (target) target.presentation = options;
       else if (markers[i + 1]?.map?.[0] !== next)
@@ -103,7 +131,7 @@ export const markdown: Markdown = {
   parse(source): ParsedDocument {
     const md = parser();
     const lines = source.split(/\r?\n/);
-    const tokens = md.parse(source, {});
+    const tokens = preferCanonicalMarkers(md.parse(source, {}), lines);
     const headings: Heading[] = [],
       diagrams: DiagramBlock[] = [],
       flowBlocks: FlowBlock[] = [],
@@ -151,9 +179,11 @@ export const markdown: Markdown = {
         const [start, end] = t.map!;
         const match = marker.exec(t.content);
         const heading = headings.at(-1);
+        const sourceLine = typeof t.meta?.sourceLine === "number" ? t.meta.sourceLine : start;
         flowBlocks.push({
           marker: { start, end },
-          column: lines[start].indexOf("<!--") + 1,
+          line: sourceLine + 1,
+          column: lines[sourceLine].indexOf("<!--") + 1,
           title: (match?.[1] ?? heading?.title)?.trim(),
           description: heading?.description,
           malformed: !match,
@@ -196,7 +226,7 @@ export const markdown: Markdown = {
     }
     return {
       source,
-      title: inlineTitle(tokens.find((t) => t.type === "inline")) || "Paths",
+      title: inlineTitle(tokens.find((t) => t.type === "inline")) || "pathmd",
       headings,
       flowBlocks,
       diagrams,

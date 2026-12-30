@@ -55,7 +55,7 @@ flowchart LR
   }
 }, 15000);
 
-test("offline browser renders Mermaid source before mounting Paths controls", async () => {
+test("offline browser renders Mermaid source before mounting pathmd controls", async () => {
   const browser = await launch();
   try {
     const context = await browser.newContext();

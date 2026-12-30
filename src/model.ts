@@ -69,6 +69,7 @@ export interface FlowStep {
 }
 export interface FlowBlock {
   marker: Span;
+  line?: number;
   column: number;
   title?: string;
   description?: string;
@@ -97,11 +98,11 @@ export class SourceError extends Error {
 }
 export function readFlows(blocks: FlowBlock[]): Flow[] {
   const slugs = new Set<string>();
-  return blocks.map(({ marker, column, title, malformed, list, description }) => {
+  return blocks.map(({ marker, line, column, title, malformed, list, description }) => {
     const error = (code: string, message: string) =>
-      new SourceError(code, message, marker.start + 1, column);
+      new SourceError(code, message, line ?? marker.start + 1, column);
     if (malformed)
-      throw error("P008", 'Malformed flow marker; expected <!-- paths:flow --> or <!-- paths:flow "Flow name" -->');
+      throw error("P008", 'Malformed flow marker; expected <!-- pathmd:flow --> or <!-- pathmd:flow "Flow name" -->');
     if (!title) throw error("P003", "Missing flow name; supply a name or a preceding heading");
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (!slug || slug === "overview" || slugs.has(slug))
@@ -190,7 +191,7 @@ export async function compileDocument(doc: DocumentModel, renderer: DiagramRende
   const orphan = flowBlocks[0];
   if (multi && orphan && orphan.marker.start < diagrams[0].start) {
     readFlows([orphan]);
-    throw new SourceError("P005", "Flow has no preceding diagram", orphan.marker.start + 1, orphan.column);
+    throw new SourceError("P005", "Flow has no preceding diagram", orphan.line ?? orphan.marker.start + 1, orphan.column);
   }
   const sections: CompiledSection[] = [];
   const length = doc.source.split(/\r?\n/).length;
