@@ -1,3 +1,4 @@
+import { FlowSelector } from "./flow-selector";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { dom, mountCollection, type ViewerHost } from "./dom";
@@ -34,18 +35,7 @@ function mount(host: ViewerHost) {
       const { index, flow, step } = state;
       root.render(
         <>
-          <button aria-pressed={!flow} onClick={() => choose(-1)}>
-            Overview
-          </button>
-          {flows.map((c, i) => (
-            <button
-              key={i}
-              aria-pressed={i === index}
-              onClick={() => choose(i)}
-            >
-              {c.title}
-            </button>
-          ))}
+          <FlowSelector flows={flows} presentation={model.presentation} index={index} choose={choose} />
           {createPortal(
             flow ? (
               <>

@@ -3,7 +3,7 @@ function mountNavigation() {
   // Forward only viewer preferences, not unrelated page query parameters.
   const query = new URLSearchParams(location.search);
   const preferences = new URLSearchParams();
-  for (const key of ["theme", "mode", "controls", "toolbar", "numbers"]) {
+  for (const key of ["theme", "mode", "controls", "toolbar", "numbers", "flowSelector", "flowSelectorThreshold"]) {
     const value = query.get(key);
     if (value !== null) preferences.set(key, value);
   }

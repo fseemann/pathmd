@@ -11,10 +11,10 @@ test("presentation help and validation are shared across commands", async () => 
   expect(parsePresentation({}, true)).toStrictEqual({});
   expect(parsePresentation({ toolbar: "none" }, true)).toStrictEqual({ toolbar: [] });
   for (const command of ["serve", "build", "render"]) {
-    for (const flag of ["numbers", "no-numbers", "theme", "mode", "controls", "toolbar"])
+    for (const flag of ["numbers", "no-numbers", "theme", "mode", "controls", "toolbar", "flow-selector", "flow-selector-threshold"])
       expect(help(command)).toContain(`--${flag}`);
   }
-  for (const flag of ["--theme", "--mode", "--controls", "--toolbar"]) {
+  for (const flag of ["--theme", "--mode", "--controls", "--toolbar", "--flow-selector", "--flow-selector-threshold"]) {
     const args = ["missing-wiki", flag, flag === "--toolbar" ? "fit,fit" : "invalid"];
     await expect(build(["build", ...args])).rejects.toThrow(`Expected ${flag}`);
     await expect(serve(args, runtime, preview)).rejects.toThrow(`Expected ${flag}`);
@@ -40,8 +40,10 @@ test("build and serve carry presentation flags into published widgets", async ()
   const dir = mkdtempSync(join(tmpdir(), "paths-options-"));
   const root = join(dir, "wiki");
   const out = join(dir, "widgets");
-  const flags = ["--theme", "dark", "--toolbar", "fit,zoom", "--controls", "compact"];
-  const shared = { theme: "dark", toolbar: ["fit", "zoom"], controls: "compact" };
+  const flags = ["--theme", "dark", "--toolbar", "fit,zoom", "--controls", "compact",
+    "--flow-selector", "scroll", "--flow-selector-threshold", "7"];
+  const shared = { theme: "dark", toolbar: ["fit", "zoom"], controls: "compact",
+    flowSelector: "scroll", flowSelectorThreshold: 7 };
   try {
     await Bun.write(join(root, "map.md"), "```mermaid\nflowchart LR\n A first@--> B\n```");
     await build(["build", root, "-o", out, "--format", "widgets", ...flags, "--mode", "step", "--numbers"]);

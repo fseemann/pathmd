@@ -237,6 +237,7 @@
       theme = "light",
       layout = "full", pathMode = "highlight", numbers="1", preset="diagram";
     const toolbarOptions = { find: "Find node", zoom: "Zoom", fit: "Fit" };
+    let flowSelector = "auto", flowSelectorThreshold = "12";
     const enabled = new Set(["zoom", "fit"]);
     const choices = [
       { slug: "overview", title: "Overview", steps: [] },
@@ -354,6 +355,12 @@
         const file = mode === "widget" ? "widget.html" : "orders.html";
         const params=new URLSearchParams({flow:slug,theme,mode:pathMode,controls:layout,numbers});
         if (layout !== "none") {
+          select("flowSelector", "Flow selector", [["auto", "Auto"], ["scroll", "Scroll"], ["wrap", "Wrap"], ["select", "Search"]], flowSelector, v => flowSelector = v);
+          params.set("flowSelector", flowSelector);
+          if (flowSelector === "auto") {
+            select("flowSelectorThreshold", "Search from", [2, 4, 8, 12, 20].map(n => [String(n), `${n} flows`]), flowSelectorThreshold, v => flowSelectorThreshold = v);
+            params.set("flowSelectorThreshold", flowSelectorThreshold);
+          }
           toolbarChoices();
           const keys = Object.keys(toolbarOptions);
           const selected = keys.filter(key => enabled.has(key));
@@ -364,6 +371,8 @@
         cmd+=`${mode} --flow ${slug} --mode ${pathMode}`+(step?` --step ${step}`:"")+
           ` --theme ${theme} --controls ${layout}`+
           (params.has("toolbar") ? ` --toolbar ${params.get("toolbar")}` : "")+
+          (params.has("flowSelector") ? ` --flow-selector ${flowSelector}` : "")+
+          (params.has("flowSelectorThreshold") ? ` --flow-selector-threshold ${flowSelectorThreshold}` : "")+
           (numbers==="1"?" --numbers":"")+` -o ${file}`;
       } else if (mode === "svg") {
         select("preset","Export",[["standard","Default"],["diagram","Numbered"],["annotated","Annotated"],["documented","Documented"]],preset,v=>{preset=v;step=""});

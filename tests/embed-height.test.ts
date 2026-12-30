@@ -46,7 +46,7 @@ for (const host of ["wiki", "showcase"]) {
       await checkFit();
       await page.setViewportSize({ width: 390, height: 844 });
       await checkFit();
-      await widget.locator("#tabs button").last().click();
+      await widget.locator("#tabs button[aria-pressed]").last().click();
       await checkFit();
       await page.setViewportSize({ width: 1440, height: 1200 });
       await checkFit();

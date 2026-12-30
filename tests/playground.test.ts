@@ -35,6 +35,14 @@ test("playground exercises the shipped CLI examples at desktop and mobile widths
     };
     const frame = p.frameLocator("iframe");
     await expectFittedWidget();
+    await p.selectOption("#flowSelector", "select");
+    await frame.getByLabel(/Choose flow:/).waitFor();
+    expect(await p.locator("#command").innerText()).toContain("--flow-selector select");
+    await p.selectOption("#flowSelector", "auto");
+    await p.selectOption("#flowSelectorThreshold", "2");
+    await frame.getByLabel(/Choose flow:/).waitFor();
+    expect(await p.locator("#command").innerText()).toContain("--flow-selector-threshold 2");
+    await p.selectOption("#flowSelectorThreshold", "12");
     await frame.locator("#tabs button").first().waitFor();
     const find = p.getByRole("checkbox", { name: "Find node" });
     expect(await find.isChecked()).toBe(false);

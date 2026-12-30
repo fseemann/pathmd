@@ -34,7 +34,7 @@ try {
       assert.equal(await frame.getByLabel("Find node").isVisible(), false, file);
       assert.ok(await frame.getByLabel("Fit diagram").isVisible(), file);
       diagrams++;
-      const buttons = frame.locator("#tabs button");
+      const buttons = frame.locator("#tabs button[aria-pressed]");
       for (let i = 1; i < (await buttons.count()); i++) {
         await buttons.nth(i).click();
         await frame.locator("button[data-edge]").first().click();

@@ -16,6 +16,51 @@ function cli(...args: string[]) {
   expect(result.exitCode, result.stderr.toString()).toBe(0);
 }
 
+test("flow selector switches at the configured count and keeps narrow tabs on one row", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "paths-selector-"));
+  const browser = await launch();
+  try {
+    const file = join(dir, "guide.md"), output = join(dir, "guide.html");
+    await Bun.write(join(dir, "paths.json"), project({ flowSelector: "wrap", flowSelectorThreshold: 4 }));
+    await Bun.write(file, "<!-- paths:diagram flowSelector=auto -->\n" + diagram + flow +
+      flow.replace("Copy", "Retry delivery") + flow.replace("Copy", "Cancel delivery"));
+    cli("render", file, "--format", "widget", "--flow-selector-threshold", "3", "-o", output);
+    const p = await browser.newPage({ viewport: { width: 360, height: 640 } });
+    p.setDefaultTimeout(2500);
+    const url = "file://" + output;
+    await p.goto(url);
+    const picker = p.getByRole("button", { name: /Choose flow/ });
+    await picker.click();
+    await p.getByRole("searchbox").fill("CANCEL");
+    await p.keyboard.press("Enter");
+    await picker.filter({ hasText: "Cancel delivery" }).waitFor();
+    expect(await p.getByLabel("Next flow").isDisabled()).toBe(true);
+    await p.getByLabel("Previous flow").click();
+    await picker.filter({ hasText: "Retry delivery" }).waitFor();
+    await p.goto(url + "?flowSelectorThreshold=4&flow=cancel-delivery");
+    const tabs = p.locator('#tabs [aria-pressed]');
+    await tabs.last().waitFor();
+    const rows = () => tabs.evaluateAll(items => new Set(items.map(item => item.getBoundingClientRect().top)).size);
+    expect(await rows()).toBe(1);
+    const left = p.getByLabel("Scroll flows left");
+    await left.waitFor();
+    expect(await tabs.last().getAttribute("aria-pressed")).toBe("true");
+    expect(await tabs.last().evaluate(el => el.getBoundingClientRect().right <= document.querySelector('#tabs')!.getBoundingClientRect().right)).toBe(true);
+    await left.click();
+    await p.getByLabel("Scroll flows right").click();
+    await p.setViewportSize({ width: 1080, height: 640 });
+    await left.waitFor({ state: "hidden" });
+    await p.setViewportSize({ width: 360, height: 640 });
+    await left.waitFor();
+    await p.goto(url + "?flowSelector=wrap");
+    await tabs.last().waitFor();
+    expect(await rows()).toBeGreaterThan(1);
+  } finally {
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("render merges settings per diagram and honors temporary URL overrides", async () => {
   const dir = mkdtempSync(join(tmpdir(), "paths-render-config-"));
   const browser = await launch();

@@ -1,7 +1,7 @@
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
 import { mountStepsPanel } from "./steps-panel";
-import { modes, themes, controls, parseToolbar } from "../presentation";
+import { modes, themes, controls, flowSelectors, parseFlowThreshold, parseToolbar } from "../presentation";
 import type { ViewerModel, Flow } from "../model";
 import type { Selection, Actions } from "../viewer";
 export interface ViewerHost {
@@ -70,6 +70,8 @@ export const dom: ViewerHost = {
     opts.theme =
       themes.find((t) => t === settings.get("theme")) ?? opts.theme ?? "light";
     opts.mode = modes.find((m) => m === settings.get("mode")) ?? opts.mode;
+    opts.flowSelector = flowSelectors.find(s => s === settings.get("flowSelector")) ?? opts.flowSelector;
+    opts.flowSelectorThreshold = parseFlowThreshold(settings.get("flowSelectorThreshold")) ?? opts.flowSelectorThreshold;
     if (settings.has("numbers"))
       opts.numbers = ["true", "1"].includes(settings.get("numbers")!);
     const style = settings.get("controls");

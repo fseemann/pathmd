@@ -6,6 +6,8 @@ import {
   presets,
   themes,
   controls,
+  flowSelectors,
+  parseFlowThreshold,
   parseToolbar,
   type ExportOptions,
   type PresentationOptions,
@@ -24,6 +26,8 @@ export const presentationFlags = {
   theme: { type: "string" },
   controls: { type: "string" },
   toolbar: { type: "string" },
+  "flow-selector": { type: "string" },
+  "flow-selector-threshold": { type: "string" },
   mode: { type: "string" },
   numbers: { type: "boolean" },
   "no-numbers": { type: "boolean" },
@@ -49,6 +53,14 @@ export function parsePresentation(
   if (values.toolbar !== undefined && toolbar === undefined)
     throw Error("Expected --toolbar all|none or a comma-separated subset of find,zoom,fit");
   const result: PresentationOptions = {};
+  const selector = values["flow-selector"], threshold = values["flow-selector-threshold"];
+  if (!interactive && (selector !== undefined || threshold !== undefined))
+    throw Error("--flow-selector and --flow-selector-threshold require widget or html");
+  if (selector !== undefined) result.flowSelector = choice("flow-selector", selector, flowSelectors);
+  if (threshold !== undefined) {
+    result.flowSelectorThreshold = parseFlowThreshold(threshold);
+    if (!result.flowSelectorThreshold) throw Error("Expected --flow-selector-threshold to be a positive integer");
+  }
   if (values.numbers || values["no-numbers"]) result.numbers = !!values.numbers;
   if (toolbar !== undefined) result.toolbar = toolbar;
   if (values.theme !== undefined) result.theme = choice("theme", values.theme, themes);
@@ -80,7 +92,9 @@ const presentationHelp = `  --numbers            Show step numbers
   --mode MODE          highlight, isolate, step or progress`;
 
 const interactiveHelp = `  --controls STYLE     full, compact or none
-  --toolbar TOOLS      all, none or a comma-separated subset of find,zoom,fit`;
+  --toolbar TOOLS      all, none or a comma-separated subset of find,zoom,fit
+  --flow-selector STYLE  auto (default), wrap, scroll or select
+  --flow-selector-threshold N  Use search at N flows in auto mode (default: 12)`;
 
 export function help(command: string) {
   switch (command) {

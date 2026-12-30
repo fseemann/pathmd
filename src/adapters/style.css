@@ -88,8 +88,53 @@ section {
   flex: 1;
   min-width: 0;
   padding: 14px;
-  flex-wrap: wrap;
   overflow-wrap: anywhere;
+}
+#tabs:has(> [aria-pressed]) {
+  flex-wrap: wrap;
+}
+.flow-strip, .flow-scroll > div, .flow-picker {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  white-space: nowrap;
+  min-width: 0;
+}
+.flow-strip { width: 100%; }
+.flow-scroll {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: inherit;
+  flex: 1;
+}
+.flow-scroll > div { width: max-content; }
+.flow-scroll button:focus-visible { outline-offset: -2px; }
+.flow-picker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tabs dialog {
+  width: min(420px, 94vw);
+  border: 1px solid #79939f;
+  border-radius: 12px;
+  color: inherit;
+}
+#tabs dialog::backdrop { background: #10253066; }
+#tabs input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px;
+  font: inherit;
+}
+.flow-results {
+  margin-top: 8px;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+.flow-results button {
+  width: 100%;
+  text-align: left;
 }
 #tabs button {
   border: 0;
@@ -334,6 +379,8 @@ main[data-mode="compact"] #tabs {
 }
 body[data-theme="dark"],
 body[data-theme="dark"] section,
+body[data-theme="dark"] dialog,
+body[data-theme="dark"] input,
 body[data-theme="dark"] select,
 body[data-theme="dark"] button {
   background: #12272d;

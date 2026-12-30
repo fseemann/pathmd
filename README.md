@@ -150,8 +150,12 @@ The same comment can precede a standalone `[System architecture](map.md)` refere
 | `numbers` | `true` or `false`; CLI: `--numbers` or `--no-numbers` |
 | `toolbar` | `all`, `none`, or a comma-separated subset of `find,zoom,fit`; JSON also accepts an array |
 | `controls` | `full`, `compact`, `none` |
+| `flowSelector` | `auto` (default), `scroll`, `wrap`, `select` |
+| `flowSelectorThreshold` | Positive integer, default `12`. Counts flows, not Overview. |
 | `theme` | `light`, `dark`, `print` |
 | `mode` | `highlight`, `isolate`, `step`, `progress` |
+
+In `auto`, tabs stay on one row and show scroll arrows only when they overflow. At the threshold, a searchable picker with previous/next buttons replaces the tabs. `scroll` keeps single-row tabs at any count, `wrap` restores multiple rows, and `select` always uses the picker. Try `?flowSelector=auto&flowSelectorThreshold=3` or put `<!-- paths:diagram flowSelector=wrap -->` above a diagram.
 
 Toolbar and control settings apply only to interactive outputs. Numbers appear on selected flows, not on the overview. Step and progress modes take effect when a step is selected.
 
@@ -259,6 +263,8 @@ paths render tracking.md --format svg --all --steps --mode progress \
 | `--numbers` | Overlay original step numbers on visible interactions. Repeated calls share a badge. |
 | `--theme light\|dark\|print` | Light by default, dark for screens, monochrome for print. |
 | `--controls full\|compact\|none` | Widget and HTML controls. Zoom, pan and fit operate on the viewport, not the underlying graph. |
+| `--flow-selector STYLE` | `auto`, `scroll`, `wrap` or `select` in HTML and widgets. |
+| `--flow-selector-threshold N` | Switch to search at N flows in auto mode (default: 12). |
 | `--toolbar all\|none\|find,zoom,fit` | Show all toolbar tools (default), none, or a comma-separated subset in HTML and widgets. `zoom` includes both buttons. |
 | `--preset diagram\|annotated\|documented` | Static images only. The default has no visible framing. Annotated adds a title and numbers. Documented adds the introductory paragraph after the use-case heading and a step legend. |
 

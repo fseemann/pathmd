@@ -3,6 +3,11 @@ export const modes = ["highlight", "isolate", "step", "progress"] as const;
 export const themes = ["light", "dark", "print"] as const;
 export const presets = ["diagram", "annotated", "documented"] as const;
 export const controls = ["full", "compact", "none"] as const;
+export const flowSelectors = ["auto", "wrap", "scroll", "select"] as const;
+export function parseFlowThreshold(value: unknown): number | undefined {
+  if (typeof value === "string" && /^\d+$/.test(value)) value = Number(value);
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
+}
 export const toolbarItems = ["find", "zoom", "fit"] as const;
 export type ToolbarSelection = readonly (typeof toolbarItems)[number][];
 export function parseToolbar(
@@ -25,6 +30,8 @@ export interface PresentationOptions {
   theme?: (typeof themes)[number];
   preset?: (typeof presets)[number];
   controls?: (typeof controls)[number];
+  flowSelector?: (typeof flowSelectors)[number];
+  flowSelectorThreshold?: number;
   toolbar?: ToolbarSelection;
   numbers?: boolean;
   step?: number;

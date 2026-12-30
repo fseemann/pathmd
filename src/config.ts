@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { getNodeValue, parseTree, printParseErrorCode, type ParseError } from "jsonc-parser";
 import { SourceError } from "./model";
 import type { DocumentStore } from "./ports";
-import { controls, modes, parseToolbar, themes, toolbarItems, type PresentationOptions } from "./presentation";
+import { controls, flowSelectors, modes, parseFlowThreshold, parseToolbar, themes, toolbarItems, type PresentationOptions } from "./presentation";
 
 function assign(options: PresentationOptions, key: string, value: unknown, line: number, column: number) {
   const fail = (message: string): never => {
@@ -23,6 +23,10 @@ function assign(options: PresentationOptions, key: string, value: unknown, line:
       options.toolbar = toolbar;
       break;
     }
+    case "flowSelector": options.flowSelector = choice(flowSelectors); break;
+    case "flowSelectorThreshold":
+      options.flowSelectorThreshold = parseFlowThreshold(value) ?? fail("Expected flowSelectorThreshold to be a positive integer");
+      break;
     case "theme": options.theme = choice(themes); break;
     case "mode": options.mode = choice(modes); break;
     case "controls": options.controls = choice(controls); break;
