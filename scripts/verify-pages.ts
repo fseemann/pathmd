@@ -1,8 +1,18 @@
 import { launch } from "../src/adapters/browser";
-import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-const base = process.argv[2] ?? pathToFileURL("public/").href;
+// Chromium cannot verify script integrity over file://. Serve the built files
+// from one origin, as GitHub Pages does.
+const server = process.argv[2] ? undefined : Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const path = new URL(request.url).pathname;
+    return new Response(Bun.file(`public${path}`));
+  },
+});
+server?.unref();
+const base = process.argv[2] ?? server!.url.href;
 const browser = await launch();
 try {
   const p = await browser.newPage();
@@ -63,4 +73,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log("Showcase navigation and numbered previews passed on desktop and mobile");
-} finally { await browser.close(); }
+} finally {
+  server?.stop(true);
+  await browser.close();
+}
