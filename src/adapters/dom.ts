@@ -1,4 +1,4 @@
-import type { PresentationOptions } from "../presentation";
+import { paletteVariables, type PresentationOptions } from "../presentation";
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
 import { mountStepsPanel } from "./steps-panel";
@@ -30,14 +30,13 @@ function bindDownload(source?: string) {
 
 function applyTheme(theme: PresentationOptions["theme"] = "light") {
   const { body } = document;
+  body.style.cssText += ";" + paletteVariables(theme);
   if (typeof theme === "string") {
     body.dataset.theme = theme;
     return;
   }
   body.dataset.theme = theme.name;
   body.dataset.palette = "";
-  for (const key of ["background", "surface", "text", "line", "fill", "active"] as const)
-    body.style.setProperty(`--paths-${key}`, theme[key]);
 }
 
 // Keep Mermaid IDs isolated, but ship the viewer bundle only once per file.

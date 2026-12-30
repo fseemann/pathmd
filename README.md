@@ -346,6 +346,23 @@ Blank lines are fine. The next block must be one list. Unordered lists can use `
 
 **Migration:** Add `<!-- paths:flow -->` before every former implicit step list. Replace `--usecase` with `--flow` and `?usecase=` with `?flow=`. JSON consumers should read `summary.flows`, `architecture.diagrams[].flows` and `matches[].flows` instead of the former `useCases` or `cases` fields.
 
+### Text colors and formatting
+
+Wiki pages and standalone HTML support a small set of HTML tags inside Markdown. Use a fixed color or follow the selected Paths palette:
+
+```markdown
+Status: <span style="color: var(--paths-active)">**Ready**</span>
+<span style="color: #992222; background-color: #ffeeaa">Needs review</span>
+
+<details>
+<summary>Show notes</summary>
+
+Press <kbd>F1</kbd> for <mark>help</mark>. H<sub>2</sub>O and x<sup>2</sup> work too.
+</details>
+```
+
+Put each disclosure tag on its own top-level line, with the summary on one line as shown. A `span` accepts only `color` and `background-color` in a quoted `style`. Use named colors, hex colors or `var(--paths-KEY)` with a palette key: `active`, `completed`, `text`, `background`, `surface`, `fill`, `line` or `badgeText`. Other HTML and unsupported styles display as text. Flow labels stay plain text.
+
 ## Publishing
 
 With multiple charts, HTML and widget exports keep all charts in one offline file. `--flow` selects every matching chart and leaves the others on Overview. SVG exports write one file per match (`map.svg`, `map-2.svg`, …). When multiple charts match, `--all` or `--steps` groups SVGs under `diagram-1/`, `diagram-2/`, … inside the output directory. For GitHub Markdown, copy all adjacent asset folders (`walkthrough-assets/`, `walkthrough-2-assets/`, …).

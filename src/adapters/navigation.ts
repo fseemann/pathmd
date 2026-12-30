@@ -2,6 +2,7 @@ import type { WikiNavigation } from "../ports";
 function mountNavigation() {
   // Forward only viewer preferences, not unrelated page query parameters.
   const query = new URLSearchParams(location.search);
+  document.documentElement.dataset.theme = query.get("theme") ?? "";
   const preferences = new URLSearchParams();
   for (const key of ["theme", "mode", "controls", "toolbar", "numbers", "flowSelector", "flowSelectorThreshold"]) {
     const value = query.get(key);
