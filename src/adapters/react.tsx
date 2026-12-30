@@ -23,10 +23,10 @@ function Steps({ step, children }: { step: number; children: ReactNode }) {
   );
 }
 
-function mount(host: ViewerHost) {
+async function mount(host: ViewerHost) {
   const model = host.read();
   const { flows } = model;
-  const { tabs, sidebar, highlight, slug, step: initial } = host.configure(model);
+  const { tabs, sidebar, highlight, slug, step: initial } = await host.configure(model);
   const root = createRoot(tabs);
   const view: Viewer = {
     render(state, { choose, move, select: set }) {
@@ -106,4 +106,4 @@ function mount(host: ViewerHost) {
   };
   host.bind(flows, startViewer(model, view, { slug, step: initial }));
 }
-if (!mountCollection()) mount(dom);
+if (!mountCollection()) void mount(dom).catch(dom.fail);

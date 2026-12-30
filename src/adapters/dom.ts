@@ -1,19 +1,22 @@
 import type { PresentationOptions } from "../presentation";
+import { renderMermaid } from "./client-mermaid";
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
 import { mountStepsPanel } from "./steps-panel";
 import { modes, themes, controls, flowSelectors, parseFlowThreshold, parseToolbar } from "../presentation";
 import type { ViewerModel, Flow } from "../model";
 import type { Selection, Actions } from "../viewer";
+type BrowserModel = ViewerModel & { code?: string };
 export interface ViewerHost {
-  read(): ViewerModel;
-  configure(model: ViewerModel): {
+  read(): BrowserModel;
+  fail(error: unknown): void;
+  configure(model: BrowserModel): Promise<{
     tabs: HTMLElement;
     sidebar: HTMLElement;
     highlight(selection: Selection): void;
     slug?: string;
     step: number;
-  };
+  }>;
   bind(flows: Flow[], actions: Actions): void;
 }
 function bindDownload(source?: string) {
@@ -76,7 +79,14 @@ export function mountCollection() {
 
 export const dom: ViewerHost = {
   read: () => JSON.parse(document.getElementById("model")!.textContent!),
-  configure(model) {
+  fail(error) {
+    const alert = document.createElement("pre");
+    alert.className = "diagram-error";
+    alert.setAttribute("role", "alert");
+    alert.textContent = `Unable to render diagram: ${error instanceof Error ? error.message : String(error)}`;
+    document.querySelector(".canvas")!.closest("section")!.replaceChildren(alert);
+  },
+  async configure(model) {
     const opts = (model.presentation ??= {});
     const settings = new URLSearchParams(document.currentScript?.getAttribute("data-query") ?? location.search);
     const main = document.querySelector("main")!;
@@ -103,11 +113,12 @@ export const dom: ViewerHost = {
     const canvas = document.querySelector<HTMLElement>(".canvas")!;
     if (window === window.top && main.querySelector("section[data-widget]"))
       main.classList.add("standalone");
+    bindDownload(model.source);
+    if (model.code !== undefined) await renderMermaid(canvas, model.code);
     if (model.flows.length && layout !== "none") mountStepsPanel(main);
     const map = canvas.querySelector("svg")!;
     const toolbar = parseToolbar(settings.get("toolbar")) ?? opts.toolbar;
     const viewport = mountViewport(canvas, layout, toolbar);
-    bindDownload(model.source);
     return {
       tabs: document.getElementById("tabs")!,
       sidebar: document.querySelector("aside")!,

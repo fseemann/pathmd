@@ -70,7 +70,9 @@ export function parsePresentation(
   return result;
 }
 
-export const usage = `Usage: paths COMMAND [arguments] [options]
+export const usage = `Usage: paths [COMMAND] [arguments] [options]
+
+With no arguments, preview the current folder on an available port.
 
   serve DIRECTORY                Preview a wiki with live reload
   build DIRECTORY                Export a wiki as HTML, Markdown or widgets

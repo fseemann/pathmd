@@ -11,7 +11,8 @@ import { dirname } from "node:path";
 import { projectOptions } from "./src/config";
 import { resolvePresentation } from "./src/presentation";
 async function main() {
-  const args = Bun.argv.slice(2);
+  const args = process.argv.slice(2);
+  if (!args.length) return serve([".", "--port", "0"], runtime, preview);
   if (args.includes("--help") || args.includes("-h"))
     return console.log(help(args[0]));
   if (args[0] === "serve") return serve(args.slice(1), runtime, preview);

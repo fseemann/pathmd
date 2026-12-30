@@ -1,3 +1,5 @@
+import { gunzipSync } from "node:zlib";
+import { mermaidSource } from "./mermaid";
 import type { ViewerAssets } from "../ports";
 import css from "./style.css" with { type: "text" };
 declare const PATHS_VIEWER: string;
@@ -19,10 +21,10 @@ function fitWidget() {
     );
   }).observe(main);
 }
-async function bundleViewer() {
+export async function viewerScript() {
   if (typeof PATHS_VIEWER !== "undefined") {
-    const bytes = Bun.gunzipSync(Buffer.from(PATHS_VIEWER, "base64"));
-    return { css, script: new TextDecoder().decode(bytes) };
+    const bytes = gunzipSync(Buffer.from(PATHS_VIEWER, "base64"));
+    return new TextDecoder().decode(bytes);
   }
   const bundle = await Bun.build({
     entrypoints: [import.meta.dir + "/react.tsx"],
@@ -32,7 +34,11 @@ async function bundleViewer() {
     define: { "process.env.NODE_ENV": '"production"' },
   });
   if (!bundle.success) throw Error(String(bundle.logs));
-  return { css, script: `${await bundle.outputs[0].text()};(${fitWidget})();` };
+  return `${await bundle.outputs[0].text()};(${fitWidget})();`;
+}
+async function bundleViewer() {
+  const script = `${mermaidSource()}\n;globalThis.mermaid.startOnLoad=false;${await viewerScript()}`;
+  return { css, script: script.replace(/<\/script/gi, "<\\/script").replace(/\r\n?/g, "\n") };
 }
 let bundled: ReturnType<typeof bundleViewer> | undefined;
 export const viewer: ViewerAssets = {

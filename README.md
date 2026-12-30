@@ -6,6 +6,10 @@ Paths highlights a request through your own Mermaid flowchart. Give each arrow a
 
 ## Quick start
 
+**Node.js 22+ (before publication):** build and install the [pathsmd package](#npm-package) locally, then run `npx paths serve .` in your project. After publication, `npx pathsmd` will preview the current folder on an available port without a project install. Open the printed URL. No Bun or Chromium installation is needed for readers or for previewing and validating an installed wiki project.
+
+The examples below use `./index.ts` from a source checkout. With `pathsmd` installed locally, substitute `npx paths`. Do not install the unrelated npm package `paths`.
+
 ### Embed an SVG in Markdown
 
 After [setup](#setup), render your Markdown file as an SVG. Here `tracking.md` is the [short example below](#write-your-first-flow). Replace it with your own file path.
@@ -214,7 +218,7 @@ Toolbar and control settings apply only to interactive outputs. Numbers appear o
 | `ViewerAssets`, `WikiNavigation` | Supply bundled controls, styles and wiki search | `src/adapters/viewer.ts`, `src/adapters/navigation.ts` |
 | `Viewer`, `ViewerHost` | Display selection state and bind browser interactions | `src/adapters/react.tsx`, `src/adapters/dom.ts` |
 
-`src/model.ts` validates flows against one diagram at a time. `src/viewer.ts` computes selections without React or a browser. Keep parser tokens, browser handles and filesystem operations inside adapters. The CLI still renders diagrams at build time; this refactor does not implement the pending rendering ADR.
+`src/model.ts` validates flows against one diagram at a time. `src/viewer.ts` computes selections without React or a browser. Keep parser tokens, browser handles and filesystem operations inside adapters. Interactive outputs include Mermaid for offline layout in the reader’s browser. Only static exports need a build-time browser. See [ADR 0001](docs/adr/0001-separate-compilation-from-diagram-rendering.md).
 
 ## Build a directory
 
@@ -231,12 +235,26 @@ Open `dist/wiki/index.html` or serve the entire output tree. HTML builds rewrite
 
 A directory may mix regular Markdown with Mermaid flowcharts. Use a separate fenced block for each flowchart. Marked flows belong to the preceding diagram or shared reference until the next diagram or reference. To reuse a diagram from another file, place a standalone `[System architecture](../systems/orders.md)` paragraph before the steps. The referenced file must contain one flowchart. Relative page, asset and heading links are checked during compilation; external links are not fetched. Hidden files, symlinks and node_modules are skipped. Keep private material out of published source trees: the search index includes page contents. Use only trusted Markdown.
 
+## npm package
+
+From a source checkout with Bun 1.5+ and Node.js 22+, run `bun install --frozen-lockfile` and `bun run verify:npm`. This builds `out/npm`, packs it and smoke-tests a clean install in a temporary directory. The repository root stays private. To try the package before publication:
+
+```sh
+npm pack ./out/npm
+# In your own project, using the absolute path to the archive:
+npm install -D /path/to/pathsmd-0.1.0.tgz
+npx paths serve .
+```
+
+For SVG and GitHub Markdown, run `npm install -D playwright` in the same project, then `npx playwright install chromium --only-shell`. Linux hosts also need Chromium’s system libraries. See the [package guide](npm/README.md) for post-release usage.
+
 ## Setup
 
-With Bun 1.5+ and Chromium system libraries available:
+For development from source with Bun 1.5+:
 
 ```sh
 bun install --frozen-lockfile
+# Only for static exports, demo builds and browser tests:
 bunx playwright install chromium --only-shell
 # Use the local CLI without installing a global command:
 paths() { bun index.ts "$@"; }
@@ -244,13 +262,13 @@ paths() { bun index.ts "$@"; }
 
 To check the [sample file](#write-your-first-flow) before exporting, run `paths validate tracking.md`. Substitute the path to your own Markdown file to check it instead.
 
-`validate` loads the Mermaid parser in headless Chromium without rendering or writing diagrams. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
+`validate` parses Mermaid and checks references without launching Chromium or writing diagrams. Layout errors may still surface when viewing the page. A nonzero exit indicates failure. A checked path consists of edge references, not necessarily a continuous graph walk: a service may make multiple calls. Validation does not prove business correctness.
 
 ## Native executable
 
 After [setup](#setup), run `bun run build:native` to create `out/paths` for the build machine’s platform. Copy the executable outside the checkout and run `paths --help`. It embeds the Bun runtime, Playwright library, Mermaid and the interactive viewer. It does not need Bun or `node_modules` at runtime.
 
-Diagram commands still need Chromium and its system libraries. On the destination machine, install the matching headless shell with `npx playwright@1.66.1 install chromium --only-shell` as the user who will run Paths. Match the Playwright version in `bun.lock` when rebuilding.
+Only static exports need Chromium and its system libraries. On the destination machine, install the matching headless shell with `npx playwright@1.66.1 install chromium --only-shell` as the user who will run Paths. Match the Playwright version in `bun.lock` when rebuilding.
 
 The default build uses minification and Bun 1.5’s experimental runtime trimming. For ahead-of-time machine code, run `bun run build:native --aot` to create `out/paths-aot`. Keep function source enabled: Playwright and the preview server send functions to the browser as JavaScript.
 

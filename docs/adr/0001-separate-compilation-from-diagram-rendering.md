@@ -1,16 +1,16 @@
 ---
-status: pending
+status: accepted
 ---
 
 # ADR 0001: Separate Markdown compilation from diagram rendering
 
 ## Context
 
-Paths currently renders Mermaid to SVG at build time, even for HTML widgets. An iframe only embeds the resulting HTML document. It does not require the build machine to run Chromium. The browser dependency comes from computing the diagram layout and measuring text before writing the document.
+Paths originally rendered Mermaid to SVG at build time, even for HTML widgets. An iframe only embeds the resulting HTML document. It does not require the build machine to run Chromium. The browser dependency comes from computing the diagram layout and measuring text before writing the document.
 
 The intended release artifact is the Paths CLI. The demo wiki, playground, full interactive viewer and browser test tooling are not release artifacts. Contributors should still be able to read and edit the Markdown without Paths.
 
-## Proposed decision
+## Decision
 
 Treat Paths as a Markdown compiler. Choose when to render based on what the output must contain:
 
@@ -21,7 +21,7 @@ Treat Paths as a Markdown compiler. Choose when to render based on what the outp
 | Static SVG | Invoke an optional renderer at build time to produce a complete, script-free image with native SVG labels. |
 | GitHub Markdown | Use the static renderer for the overview and highlighted SVGs. Keep links relative so the files can be copied into a wiki together. |
 
-Keep Playwright in the test suite only. If a static renderer is unavailable, explain how to configure one without blocking widget generation or reference validation.
+Use Playwright for browser tests and the optional static renderer. The npm package declares it as an optional peer; only snapshots load it. Keep the existing native executable self-contained by embedding the library, not the browser. If a static renderer is unavailable, explain how to configure one without blocking widget generation or reference validation.
 
 ## Consequences
 
@@ -34,6 +34,6 @@ Widget generation would no longer require a browser installation in CI. Readers 
 - Compare an external Mermaid CLI, headless Chromium and a native renderer for static output. Check label fidelity and layout consistency against the interactive version.
 - Evaluate executable size separately. Changing the CLI language or runtime is not part of this proposal.
 
-## Acceptance criteria if adopted
+## Acceptance criteria
 
 Build a widget and validate references on a machine without Chromium or Playwright. Verify the widget in a browser, including path selection and step navigation. With a static backend configured, verify that SVG and GitHub Markdown exports preserve node labels, highlighted edges and relative asset links.

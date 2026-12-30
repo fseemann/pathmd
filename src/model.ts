@@ -17,6 +17,8 @@ export interface Flow {
 }
 export type Edges = Record<string, [from: string, to: string]>;
 export interface RenderedDiagram {
+  // Interactive output defers layout until a reader opens the page.
+  code?: string;
   // Only explicitly named interactions may be referenced by steps.
   edges: Edges;
   graph?: Graph;
