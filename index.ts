@@ -8,10 +8,11 @@ import { serve } from "./src/serve";
 import { build } from "./src/build";
 import { renderDocument } from "./src/html";
 import { dirname } from "node:path";
-import { projectOptions } from "./src/config";
+import { ProjectConfigError, projectOptions } from "./src/config";
 import { resolvePresentation } from "./src/presentation";
 async function main() {
-  const args = Bun.argv.slice(2);
+  const args = process.argv.slice(2);
+  if (!args.length) return serve([".", "--port", "0"], runtime, preview);
   if (args.includes("--help") || args.includes("-h"))
     return console.log(help(args[0]));
   if (args[0] === "serve") return serve(args.slice(1), runtime, preview);
@@ -28,7 +29,7 @@ async function main() {
   const capture = format === "svg" || format === "github-markdown";
   const { documents, markdown, diagrams, viewer } = runtime;
   const project = await projectOptions(documents, dirname(file)).catch(error => {
-    if (error instanceof SourceError) throw Error(`paths.json:${error.line}:${error.column}: ${error.message}`);
+    if (error instanceof ProjectConfigError) throw Error(`${error.file}:${error.line}:${error.column}: ${error.message}`);
     throw error;
   });
   const presentation = resolvePresentation(project, cli);
@@ -60,6 +61,6 @@ async function main() {
 }
 main().catch((e) => {
   const location = e instanceof SourceError && !e.inDiagram ? `line ${e.line}, column ${e.column}: ` : "";
-  console.error(`paths: ${location}${e.message}`);
+  console.error(`pathmd: ${location}${e.message}`);
   process.exitCode = 1;
 });

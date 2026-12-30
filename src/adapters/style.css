@@ -178,6 +178,11 @@ section {
   background: #00816a;
   inset-block: 0;
 }
+.diagram-error {
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .canvas {
   position: relative;
   display: grid;

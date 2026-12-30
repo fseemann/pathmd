@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
-  /><title>Paths · CLI playground</title
+  /><title>pathmd · CLI playground</title
   ><style>
     * {
       box-sizing: border-box;
@@ -296,7 +296,7 @@
       output.replaceChildren();
       for (const btn of all("nav button"))
         btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
-      let cmd = "paths render orders.md --format ",
+      let cmd = "pathmd render orders.md --format ",
         url = "";
       const flow = choices.find((c) => c.slug === slug);
       if (["html", "widget", "svg"].includes(mode))
@@ -408,7 +408,7 @@
       } else if (mode === "inspect" || mode === "diagnostics") {
         const pre = create("pre");
         pre.textContent = mode === "inspect" ? inspection : diagnostics;
-        cmd = mode === "inspect" ? "paths inspect orders.md --format json" : "paths validate invalid.md --strict --format json";
+        cmd = mode === "inspect" ? "pathmd inspect orders.md --format json" : "pathmd validate invalid.md --strict --format json";
         output.append(pre);
       } else if (mode === "wiki") {
         url = "wiki.html";
@@ -434,7 +434,7 @@
           };
         }
         url = invalid ? "invalid.md" : "orders.md";
-        cmd = "paths validate " + url;
+        cmd = "pathmd validate " + url;
         const pre = create("pre");
         pre.textContent = invalid ? "Exit 1 · " + error : "Exit 0 · " + ok;
         output.append(pre);

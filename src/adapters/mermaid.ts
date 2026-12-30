@@ -1,19 +1,18 @@
 import { SourceError, type Graph, type Edges } from "../model";
 import type { Page } from "playwright";
-import { launch } from "./browser";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { runInContext } from "node:vm";
 import type { DiagramRenderer } from "../ports";
 import { plans, type Presentation } from "../presentation";
 import { paint } from "./paint";
 import { frame } from "./frame";
 declare const PATHS_MERMAID: string;
 let embeddedScript: string | undefined;
-function mermaidScript() {
-  if (typeof PATHS_MERMAID === "undefined")
-    return { path: import.meta.dir + "/../../node_modules/mermaid/dist/mermaid.min.js" };
-  embeddedScript ??= new TextDecoder().decode(
-    Bun.gunzipSync(Buffer.from(PATHS_MERMAID, "base64")),
-  );
-  return { content: embeddedScript };
+export function mermaidSource(): string {
+  return embeddedScript ??= typeof PATHS_MERMAID === "undefined"
+    ? readFileSync(new URL(import.meta.resolve("mermaid/dist/mermaid.min.js")), "utf8")
+    : gunzipSync(Buffer.from(PATHS_MERMAID, "base64")).toString("utf8");
 }
 interface MermaidApi {
   initialize(options: object): void;
@@ -29,64 +28,93 @@ interface MermaidApi {
   };
   render(id: string, code: string): Promise<{ svg: string }>;
 }
+const options = {
+  startOnLoad: false,
+  securityLevel: "strict",
+  htmlLabels: false,
+  theme: "base",
+  themeVariables: {
+    fontFamily: "Arial, sans-serif",
+    fontSize: "16px",
+    primaryColor: "#ffffff",
+    primaryTextColor: "#172f3b",
+    primaryBorderColor: "#9fb2bb",
+    lineColor: "#79939f",
+  },
+  flowchart: {
+    rankSpacing: 74,
+    nodeSpacing: 34,
+    padding: 14,
+    diagramPadding: 16,
+  },
+};
+
+async function loadParser() {
+  const { JSDOM } = await import("jsdom");
+  // No subresource loading or page scripts. Only the bundled library is
+  // executed as a script; diagram source is always passed as data.
+  const dom = new JSDOM("", { runScripts: "outside-only" });
+  runInContext(mermaidSource(), dom.getInternalVMContext());
+  const m: MermaidApi = dom.window.mermaid;
+  m.initialize(options);
+  return m.mermaidAPI;
+}
+
+let parser: ReturnType<typeof loadParser> | undefined;
+async function parse(code: string) {
+  const api = await (parser ??= loadParser());
+  const graph = await api.getDiagramFromText(code).catch(error => {
+    // Retry only declarations outside quoted labels, preserving valid IDs.
+    const normalized = code.replace(/"[^"]*"|^([ \t]*)classdef(?=[ \t]+[\w,-]+[ \t]+[\w-]+:)/gm,
+      (match, indent) => indent === undefined ? match : `${indent}classDef`);
+    if (normalized === code) throw error;
+    code = normalized;
+    return api.getDiagramFromText(code);
+  });
+  const flowchart = graph.type.startsWith("flowchart");
+  const nodes = flowchart ? [...graph.db.getVertices().keys()] : [];
+  const links = flowchart ? graph.db.getEdges() : [];
+  const connections: Graph["connections"] = Array.from(links, e => [e.start, e.end]);
+  const edges: Edges = Object.fromEntries(links
+    .filter(e => e.isUserDefinedId)
+    .map(e => [e.id, [e.start, e.end]]));
+  return { code, flowchart, nodes, connections, edges };
+}
+
 export const mermaid: DiagramRenderer = {
   async render({ code, mode, flows, presentation }) {
-    const validate = mode === "validate";
-    const browser = await launch();
+    const parsed = await parse(code).catch(error => {
+      // Errors from the jsdom realm aren't instances of the host Error.
+      if (error instanceof Error) throw error;
+      throw new Error(error?.message ?? String(error));
+    });
+    const { nodes, connections, edges } = parsed;
+    const graph = { nodes, connections, locations: edgeLocations(code, edges) };
+    const metadata = { graph, edges, edgeCount: connections.length };
+    if (mode !== "snapshots") {
+      return { ...metadata, svg: "", images: {}, ...(mode === "interactive" && { code: parsed.code }) };
+    }
 
+    const { launch } = await import("./browser");
+    const browser = await launch();
     try {
       const page = await browser.newPage();
       await page.route("**/*", (r) => r.abort());
-      await page.addScriptTag(mermaidScript());
+      await page.addScriptTag({ content: mermaidSource() });
       const result = await page.evaluate(
-        async ({ code, validate, snapshots }) => {
+        async ({ code, flowchart, edges, options }) => {
           const m = (window as Window & { mermaid?: MermaidApi }).mermaid!;
           m.initialize({
-            startOnLoad: false,
-            securityLevel: "strict",
+            ...options,
             // Static exports strip foreignObject. Don't let front matter
             // switch labels back to HTML and silently erase their text.
-            htmlLabels: false,
-            ...(snapshots && { secure: [...m.mermaidAPI.getConfig().secure, "htmlLabels"] }),
-            theme: "base",
-            themeVariables: {
-              fontFamily: "Arial, sans-serif",
-              fontSize: "16px",
-              primaryColor: "#ffffff",
-              primaryTextColor: "#172f3b",
-              primaryBorderColor: "#9fb2bb",
-              lineColor: "#79939f",
-            },
-            flowchart: {
-              rankSpacing: 74,
-              nodeSpacing: 34,
-              padding: 14,
-              diagramPadding: 16,
-            },
+            secure: [...m.mermaidAPI.getConfig().secure, "htmlLabels"],
           });
-
-          // Prefer the original input so valid labels and node IDs are never
-          // rewritten. Accept lowercase classdef declarations as a fallback.
-          const graph = await m.mermaidAPI.getDiagramFromText(code).catch(error => {
-            const normalized = code.replace(/^([ \t]*)classdef(?=[ \t]+[\w,-]+[ \t]+[\w-]+:)/gm, "$1classDef");
-            if (normalized === code) throw error;
-            code = normalized;
-            return m.mermaidAPI.getDiagramFromText(code);
-          });
-          // Only Mermaid flowcharts expose the graph API used by Paths.
-          const flowchart = graph.type.startsWith("flowchart");
-          const nodes = flowchart ? [...graph.db.getVertices().keys()] : [];
-          const links = flowchart ? graph.db.getEdges() : [];
-          const connections = links.map((e): [string, string] => [e.start, e.end]);
-          const edges: Edges = Object.fromEntries(links
-            .filter(e => e.isUserDefinedId)
-            .map(e => [e.id, [e.start, e.end]]));
-          if (validate) return { svg: "", nodes, connections, edges };
           document.body.innerHTML = (await m.render("map", code)).svg;
           const svg = document.querySelector("svg")!;
           if (!flowchart) {
             svg.dataset.mermaidNative = "";
-            return { nodes, connections, svg: svg.outerHTML, edges };
+            return { svg: svg.outerHTML, edges };
           }
           const paths = new Set(Array.from(svg.querySelectorAll<SVGPathElement>(
             "path.flowchart-link"), path => path.dataset.id));
@@ -96,35 +124,12 @@ export const mermaid: DiagramRenderer = {
               .replace(/^map-flowchart-/, "")
               .replace(/-\d+$/, "");
           }
-          return {
-            nodes,
-            connections,
-            svg: svg.outerHTML,
-            edges,
-          };
+          return { svg: svg.outerHTML, edges };
         },
-        { code, validate, snapshots: mode === "snapshots" },
+        { code: parsed.code, flowchart: parsed.flowchart, edges, options },
       );
-      const { edges } = result;
-      const locations = edgeLocations(code, edges);
-      const images =
-        mode === "snapshots"
-          ? await snapshots(
-              page,
-              plans(edges, flows, presentation ?? { all: true }),
-            )
-          : {};
-      return {
-        svg: result.svg,
-        graph: {
-          nodes: result.nodes,
-          connections: result.connections,
-          locations,
-        },
-        edges,
-        images,
-        edgeCount: result.connections.length,
-      };
+      const images = await snapshots(page, plans(result.edges, flows, presentation ?? { all: true }));
+      return { ...metadata, ...result, images };
     } finally {
       await browser.close();
     }

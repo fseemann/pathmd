@@ -106,17 +106,27 @@ function parseProject(source: string, registry: Map<string, DiagramTheme>): Pres
   return options;
 }
 
-export function userConfigPath() {
+export const projectConfigNames = ["pathmd.json", "paths.json"] as const;
+
+export function userConfigPaths() {
   const dir = process.env.XDG_CONFIG_HOME;
-  return join(dir && isAbsolute(dir) ? dir : join(homedir(), ".config"), "paths", "paths.json");
+  const base = dir && isAbsolute(dir) ? dir : join(homedir(), ".config");
+  return [join(base, "pathmd", projectConfigNames[0]), join(base, "paths", projectConfigNames[1])];
+}
+
+export class ProjectConfigError extends SourceError {
+  constructor(readonly file: string, error: SourceError) {
+    super(error.code, error.message, error.line, error.column);
+  }
 }
 
 export async function projectOptions(documents: DocumentStore, root: string, files?: ReadonlySet<string>) {
-  const file = join(root, "paths.json");
+  const name = projectConfigNames.find(name => files ? files.has(name) : documents.isFile?.(join(root, name)));
+  const file = name && join(root, name);
   const registry = new Map<string, DiagramTheme>();
-  const user = userConfigPath();
+  const user = userConfigPaths().find(path => documents.isFile?.(path));
   let defaults: PresentationOptions = {};
-  if (user !== file && documents.isFile?.(user)) {
+  if (user && user !== file) {
     try {
       defaults = parseProject(await documents.read(user), registry);
     } catch (error) {
@@ -124,8 +134,12 @@ export async function projectOptions(documents: DocumentStore, root: string, fil
       throw error;
     }
   }
-  const present = files ? files.has("paths.json") : documents.isFile?.(file);
-  const project = present ? parseProject(await documents.read(file), registry) : {};
-  if (typeof defaults.theme === "object") defaults.theme = registry.get(defaults.theme.name);
-  return resolvePresentation(defaults, project);
+  try {
+    const project = file ? parseProject(await documents.read(file), registry) : {};
+    if (typeof defaults.theme === "object") defaults.theme = registry.get(defaults.theme.name);
+    return resolvePresentation(defaults, project);
+  } catch (error) {
+    if (name && error instanceof SourceError) throw new ProjectConfigError(name, error);
+    throw error;
+  }
 }

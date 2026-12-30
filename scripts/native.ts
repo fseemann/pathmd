@@ -1,13 +1,7 @@
-import { viewer } from "../src/adapters/viewer";
-
-// Package browser scripts as data, not modules in the CLI runtime.
-function compressed(source: string) {
-  return JSON.stringify(Buffer.from(Bun.gzipSync(source)).toString("base64"));
-}
-const { script } = await viewer.load();
-const mermaid = await Bun.file("node_modules/mermaid/dist/mermaid.min.js").text();
+import { embeddedAssets } from "./assets";
+import { version } from "playwright/package.json";
 const aot = Bun.argv.includes("--aot");
-const outfile = aot ? "out/paths-aot" : "out/paths";
+const outfile = aot ? "out/pathmd-aot" : "out/pathmd";
 const result = await Bun.build({
   entrypoints: ["index.ts"],
   target: "bun",
@@ -20,8 +14,8 @@ const result = await Bun.build({
     autoloadBunfig: false,
   },
   define: {
-    PATHS_VIEWER: compressed(script),
-    PATHS_MERMAID: compressed(mermaid),
+    ...await embeddedAssets(),
+    PATHS_PLAYWRIGHT_VERSION: JSON.stringify(version),
   },
 });
 if (!result.success) throw new AggregateError(result.logs);

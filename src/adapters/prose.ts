@@ -90,7 +90,7 @@ export function prose(md: Parser) {
   });
 
   // Standalone disclosure lines interrupt paragraphs without swallowing Markdown
-  // blocks, diagram fences or Paths markers inside the disclosure.
+  // blocks, diagram fences or pathmd markers inside the disclosure.
   md.block.ruler.before("paragraph", "paths_details", (state, line, _end, silent) => {
     if (state.level || state.sCount[line] >= 4) return false;
     const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]).trimEnd();

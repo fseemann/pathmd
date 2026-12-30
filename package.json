@@ -1,11 +1,15 @@
 {
-  "name": "paths",
+  "name": "pathmd",
   "module": "index.ts",
   "type": "module",
   "private": true,
-  "bin": {"paths":"./index.ts"},
+  "bin": {
+    "pathmd": "./index.ts"
+  },
   "scripts": {
     "build:native": "bun scripts/native.ts",
+    "build:npm": "bun scripts/npm.ts",
+    "verify:npm": "bun scripts/verify-npm.ts",
     "build": "bun index.ts render demo/orders.md --numbers --toolbar zoom,fit -o public/index.html && bun scripts/playground.ts && bun scripts/parcel.ts",
     "wiki": "bun scripts/wiki.ts",
     "verify": "bun run typecheck && bun run build && bun test && bun scripts/verify-viewer.ts && bun run wiki && bun scripts/verify-demo.ts",
@@ -13,6 +17,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/jsdom": "21",
     "@types/markdown-it": "^14.2.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -22,6 +27,7 @@
     "typescript": "^7"
   },
   "dependencies": {
+    "jsdom": "26",
     "jsonc-parser": "^3.3.1",
     "markdown-it": "^15.2.1",
     "mermaid": "11",

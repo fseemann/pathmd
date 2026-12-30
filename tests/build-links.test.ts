@@ -40,8 +40,13 @@ test("a shared diagram immediately before a fence renders first and once", async
   expect([...page.matchAll(/<iframe [^>]*src="([^"]+)"/g)].map(m => m[1])).toEqual([
     "index.widget.html", "index-2.widget.html",
   ]);
-  expect(await html("index.widget.html").text()).toContain('data-id="shared"');
-  expect(await html("index-2.widget.html").text()).toContain('data-id="local"');
+  // Interactive widgets carry edge metadata, not pre-rendered SVG paths.
+  const widgetEdges = async (name: string) => {
+    const body = await html(name).text();
+    return JSON.parse(body.match(/id="model">(.*?)<\/script>/s)![1]).edges;
+  };
+  expect(await widgetEdges("index.widget.html")).toEqual({ shared: ["A", "B"] });
+  expect(await widgetEdges("index-2.widget.html")).toEqual({ local: ["X", "Y"] });
   const wiki = await render("github-markdown");
   expect(await wiki("index.md").text()).toMatch(
     /index-assets\/overview.svg[\s\S]*index-2-assets\/local-flow.svg/,

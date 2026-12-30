@@ -6,7 +6,7 @@
 
 A customer keeps the jacket and returns the scarf. Returns supplies the scarf’s share of the paid total after discounts.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `requestCredit` Submit the approved amount against the original capture.
 2. `reserveCredit` Check the currency and reserve the amount under the refund ID.
 3. `sendCredit` Send the credit using that same ID as the processor key.
@@ -18,7 +18,7 @@ A customer keeps the jacket and returns the scarf. Returns supplies the scarf’
 
 The initial credit request timed out. Support sees a pending refund, even though the processor has already settled it.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `findPending` Select the overdue reservation and read its processor reference.
 2. `queryCredit` Ask for the existing credit by reference without submitting another payment.
 3. `reportCredit` Return the settled result to the same handler used for live responses.

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { buildWiki } from "./wiki";
-import { userConfigPath } from "./config";
+import { projectConfigNames, userConfigPaths } from "./config";
 import { parsePresentation, presentationFlags } from "./options";
 import type { PresentationOptions } from "./presentation";
 import type {
@@ -123,8 +123,8 @@ export function previewBuild(
       const modified = (path: string) =>
         previous.sources.get(join(root, path)) !==
         next.sources.get(join(root, path));
-      const user = userConfigPath();
-      const defaultsChanged = modified("paths.json") || previous.sources.get(user) !== next.sources.get(user);
+      const defaultsChanged = projectConfigNames.some(modified) ||
+        userConfigPaths().some(path => previous.sources.get(path) !== next.sources.get(path));
       for (const page of architecture.documents) {
         if (
           defaultsChanged ||
@@ -171,10 +171,10 @@ export async function serve(
     },
   });
   const port = Number(values.port);
-  if (positionals.length !== 1 || !/^\d+$/.test(values.port) || port > 65535)
-    throw Error("Expected serve DIRECTORY [--port 0..65535]");
+  if (positionals.length > 1 || !/^\d+$/.test(values.port) || port > 65535)
+    throw Error("Expected serve [DIRECTORY] [--port 0..65535]");
   const presentation = parsePresentation(values, true);
-  const root = services.documents.canonicalRoot(positionals[0]);
+  const root = services.documents.canonicalRoot(positionals[0] ?? ".");
   if (!services.documents.isDirectory(root))
     throw Error("Expected a wiki directory");
   const generate = previewBuild(root, services, presentation);
@@ -183,7 +183,7 @@ export async function serve(
     for (const error of result.errors) console.error(error);
     return result;
   });
-  console.log(`Paths preview: ${server.url}`);
+  console.log(`pathmd preview: ${server.url}`);
   let stopping = false;
   const stop = async () => {
     if (stopping) return;

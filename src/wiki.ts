@@ -1,5 +1,5 @@
 import { basename, dirname, join, relative } from "node:path";
-import type { Services, SiteWriter, ParsedDocument } from "./ports";
+import { RendererUnavailable, type Services, type SiteWriter, type ParsedDocument } from "./ports";
 import { diagramSection, readDiagram, readFlows, SourceError, type Graph } from "./model";
 import {
   addDiagram,
@@ -11,7 +11,7 @@ import {
 import { diagnostic, type Diagnostic } from "./diagnostics";
 import { renderHtml } from "./html";
 import { resolvePresentation, type PresentationOptions } from "./presentation";
-import { projectOptions } from "./config";
+import { ProjectConfigError, projectOptions } from "./config";
 import { wiki } from "./static";
 import { layout } from "./layout";
 import { escapeHtml as esc } from "./escape";
@@ -47,8 +47,8 @@ export async function buildWiki(
   try {
     project = await projectOptions(documents, root, single ? undefined : paths);
   } catch (error) {
-    if (!(error instanceof SourceError)) throw error;
-    diagnostics.push(diagnostic(error.code, "paths.json", error.message, error.line, error.column));
+    if (!(error instanceof ProjectConfigError)) throw error;
+    diagnostics.push(diagnostic(error.code, error.file, error.message, error.line, error.column));
   }
   const defaults = resolvePresentation(project, presentation);
   const locations = new Map<string, Graph["locations"]>();
@@ -175,7 +175,7 @@ export async function buildWiki(
           if (flow.marker.start >= first) break;
           try {
             readFlows([flow]);
-            diagnostics.push(diagnostic("P005", path, "Flow has no preceding diagram or architecture reference", flow.marker.start + 1, flow.column));
+            diagnostics.push(diagnostic("P005", path, "Flow has no preceding diagram or architecture reference", flow.line ?? flow.marker.start + 1, flow.column));
           } catch (error) {
             if (!(error instanceof SourceError)) throw error;
             diagnostics.push(diagnostic(error.code, path, error.message, error.line, error.column));
@@ -209,6 +209,7 @@ export async function buildWiki(
               { ...block.presentation, all: true },
             );
           } catch (error) {
+            if (error instanceof RendererUnavailable) throw error;
             diagnostics.push(diagramError(error, origin));
             continue;
           }
@@ -248,6 +249,7 @@ export async function buildWiki(
           layout(entries, htmlPath(path), pageTitle, body, navigation.script(), defaults.theme),
         );
       } catch (err) {
+        if (err instanceof RendererUnavailable) throw err;
         throw Error(`${path}: ${(err as Error).message}`);
       }
     }

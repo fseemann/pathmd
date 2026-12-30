@@ -19,7 +19,7 @@ flowchart LR
 
 Checkout succeeds when stock is reserved, payment is captured and the order is committed.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `request` Submit the cart with an idempotency key.
 2. `route` Authenticate the shopper and forward the command.
 3. `reserve` Hold the requested quantities against the order ID.
@@ -30,7 +30,7 @@ Checkout succeeds when stock is reserved, payment is captured and the order is c
 
 A shopper can cancel a paid order before it leaves the warehouse.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `request` Send the order ID and cancellation reason.
 2. `route` Verify ownership and check the dispatch cutoff.
 3. `release` Return the reserved items to available stock.
@@ -41,7 +41,7 @@ A shopper can cancel a paid order before it leaves the warehouse.
 
 After dispatch, the shipping service can answer tracking requests without calling Orders.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 - `request` Open the tracking link from the order history.
 - `track` Verify access and resolve the shipment reference.
 - `lookup` Fetch the last scan and delivery estimate from the carrier.

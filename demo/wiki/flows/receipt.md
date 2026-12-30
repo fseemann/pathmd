@@ -6,7 +6,7 @@
 
 The capture has settled. A replay of the same event should not send another copy of the receipt.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `receiveNotice` Read the capture event and resolve the billing recipient.
 2. `claimNotice` Create a delivery record unless the purchase receipt key already exists.
 3. `renderReceipt` Format the settled amount in the recipient’s locale using the pinned template.
@@ -18,7 +18,7 @@ The capture has settled. A replay of the same event should not send another copy
 
 The mail provider explicitly refused a refund receipt because its queue was full. The refund itself is complete.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `retryNotice` Wake the dispatcher when the retry delay expires.
 2. `claimNotice` Acquire the deferred record only if another worker has not claimed it.
 3. `renderReceipt` Rebuild the refund message using the original template version and credit amount.

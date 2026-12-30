@@ -70,9 +70,11 @@ export function parsePresentation(
   return result;
 }
 
-export const usage = `Usage: paths COMMAND [arguments] [options]
+export const usage = `Usage: pathmd [COMMAND] [arguments] [options]
 
-  serve DIRECTORY                Preview a wiki with live reload
+With no arguments, preview the current folder on an available port.
+
+  serve [DIRECTORY]              Preview a wiki with live reload (default: current folder)
   build DIRECTORY                Export a wiki as HTML, Markdown or widgets
   validate INPUT.md|DIRECTORY    Check diagrams, flows and references
   inspect INPUT.md|DIRECTORY     Explore architecture and node usage
@@ -80,7 +82,7 @@ export const usage = `Usage: paths COMMAND [arguments] [options]
 
   -h, --help                     Show help and exit
 
-Run paths COMMAND --help for options and examples, e.g. paths render --help.`;
+Run pathmd COMMAND --help for options and examples, e.g. pathmd render --help.`;
 
 const diagnostics = `  --format text|json   Report format (default: text)
   --strict             Fail on warnings as well as errors
@@ -99,15 +101,15 @@ const interactiveHelp = `  --controls STYLE     full, compact or none
 export function help(command: string) {
   switch (command) {
     case "serve":
-      return `Usage: paths serve DIRECTORY [--port PORT] [options]
-Preview a wiki locally and reload changes. Press Ctrl+C to stop.
+      return `Usage: pathmd serve [DIRECTORY] [--port PORT] [options]
+Preview a wiki locally and reload changes. DIRECTORY defaults to the current folder. Press Ctrl+C to stop.
   --port PORT          Listen on PORT (default: 3000; 0 picks a free port)
 ${presentationHelp}
 ${interactiveHelp}
 
-Example: paths serve demo/wiki --port 0`;
+Example: pathmd serve --port 0`;
     case "build":
-      return `Usage: paths build DIRECTORY [options]
+      return `Usage: pathmd build DIRECTORY [options]
 Build a wiki. Rebuilding replaces the contents of the managed output directory.
   --format FORMAT      html (default), github-markdown or widgets
   -o, --out DIRECTORY  Dedicated directory outside the source (default: dist)
@@ -116,22 +118,22 @@ ${presentationHelp}
 HTML and widgets only:
 ${interactiveHelp}
 
-Example: paths build demo/wiki --out dist/wiki`;
+Example: pathmd build demo/wiki --out dist/wiki`;
     case "validate":
-      return `Usage: paths validate INPUT.md|DIRECTORY [options]
+      return `Usage: pathmd validate INPUT.md|DIRECTORY [options]
 Check diagrams and flows without writing files. Use a directory to check links.
 ${diagnostics}
 
-Example: paths validate demo/wiki --strict`;
+Example: pathmd validate demo/wiki --strict`;
     case "inspect":
-      return `Usage: paths inspect INPUT.md|DIRECTORY [options]
+      return `Usage: pathmd inspect INPUT.md|DIRECTORY [options]
 Report diagrams, flows and dependencies.
   --node ID            Find occurrences of an exact node ID
 ${diagnostics}
 
-Example: paths inspect demo/wiki --node Payments`;
+Example: pathmd inspect demo/wiki --node Payments`;
     case "render":
-      return `Usage: paths render INPUT.md [options]
+      return `Usage: pathmd render INPUT.md [options]
 Export one Markdown file. The render command name is optional.
   --format FORMAT      html (default), widget, svg or github-markdown
   -o, --out PATH       Output file or directory for --all or --steps (alias: --output)
@@ -148,7 +150,7 @@ Static exports:
   --all                SVG: export all flows instead of selecting --flow
   --steps              SVG: export each step with --all or --flow SLUG
 
-Example: paths render demo/orders.md --format svg --flow place-order -o order.svg`;
+Example: pathmd render demo/orders.md --format svg --flow place-order -o order.svg`;
     default:
       return usage;
   }

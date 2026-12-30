@@ -6,7 +6,7 @@
 
 A shopper sends back one unopened headset from a larger order. The warehouse confirms that the serial number matches the shipped unit.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `openReturn` Submit the order line, quantity and reason from the shopper portal.
 2. `checkDelivery` Read the delivered quantity, delivery date and original price allocation.
 3. `issueLabel` Reserve the eligible unit and return a label bearing its case ID.
@@ -18,7 +18,7 @@ A shopper sends back one unopened headset from a larger order. The warehouse con
 
 The scanner reads a carton code instead of the device serial number. A reviewer needs to verify the item before Parcel releases money.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `inspectItem` Submit the unexpected code and inspection evidence for the existing case.
 2. `logFinding` Save the mismatch and suspend automatic approval.
 3. `flagMismatch` Route the case to a reviewer with the expected serial number.

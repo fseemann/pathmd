@@ -8,7 +8,7 @@ import { inspect } from "../src/inspect";
 import { launch } from "./browser";
 
 const diagram = "```mermaid\nflowchart LR\n A send@--> B\n```";
-const flow = '\n\n<!-- paths:flow "Copy" -->\n1. `send` Copy.';
+const flow = '\n\n<!-- pathmd:flow "Copy" -->\n1. `send` Copy.';
 const project = (presentation: object) => JSON.stringify({ presentation }, null, 2);
 
 function cli(...args: string[]) {
@@ -20,7 +20,7 @@ test("user palette and presentation defaults are overridden per project field", 
   const dir = mkdtempSync(join(tmpdir(), "paths-user-"));
   const browser = await launch();
   try {
-    const config = join(dir, "paths", "paths.json"), file = join(dir, "guide.md");
+    const config = join(dir, "pathmd", "pathmd.json"), file = join(dir, "guide.md");
     await Bun.write(config, JSON.stringify({
       themes: { ocean: { extends: "dark", background: "#123456", active: "#abcd12" } },
       presentation: { theme: "ocean", numbers: true, toolbar: "none" },
@@ -156,13 +156,13 @@ test("shared diagrams inherit source settings, then local settings and wiki URL 
 test("validate locates settings errors in project and Markdown together", async () => {
   const root = mkdtempSync(join(tmpdir(), "paths-diagnostics-"));
   try {
-    await Bun.write(join(root, "paths.json"), project({ toolbar: ["zoom", "zoom"] }));
+    await Bun.write(join(root, "pathmd.json"), project({ toolbar: ["zoom", "zoom"] }));
     await Bun.write(join(root, "guide.md"), "# Guide\n\n<!-- paths:diagram theme=night -->\n" + diagram);
     const result = await inspect(["validate", root, "--format", "json"], runtime);
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stdout).diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "P009", path: "guide.md", line: 3 }),
-      expect.objectContaining({ code: "P009", path: "paths.json", line: 3 }),
+      expect.objectContaining({ code: "P009", path: "pathmd.json", line: 3 }),
     ]));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -176,6 +176,8 @@ test("preview loads, edits and removes project defaults without rerendering Merm
   const previous = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   const user = join(dir, "paths", "paths.json");
+  const canonicalProject = join(root, "pathmd.json");
+  const canonicalUser = join(dir, "pathmd", "pathmd.json");
   let calls = 0;
   try {
     await Bun.write(join(root, "index.md"), diagram + flow);
@@ -191,6 +193,13 @@ test("preview loads, edits and removes project defaults without rerendering Merm
     expect((await build(out)).errors).toEqual([]);
     expect(await widget()).toContain('"numbers":true');
     expect(await widget()).toContain('"toolbar":["zoom","fit"]');
+    await Bun.write(canonicalProject, project({ numbers: false }));
+    expect((await build(out)).changed).toContain("index.html");
+    expect(await widget()).toContain('"numbers":false');
+    expect(await widget()).not.toContain('"toolbar":["zoom","fit"]');
+    unlinkSync(canonicalProject);
+    expect((await build(out)).changed).toContain("index.html");
+    expect(await widget()).toContain('"numbers":true');
     await Bun.write(config, project({ numbers: false }));
     expect((await build(out)).changed).toContain("index.html");
     const good = await widget();
@@ -205,6 +214,11 @@ test("preview loads, edits and removes project defaults without rerendering Merm
     expect((await build(out)).changed).toContain("index.html");
     expect(await widget()).toContain('"numbers":true');
     await Bun.write(user, JSON.stringify({ themes: { unsafe: { active: "url(example)" } } }));
+    expect((await build(out)).errors.join(" ")).toContain(user);
+    await Bun.write(canonicalUser, project({ numbers: false }));
+    expect((await build(out)).errors).toEqual([]);
+    expect(await widget()).toContain('"numbers":false');
+    unlinkSync(canonicalUser);
     expect((await build(out)).errors.join(" ")).toContain(user);
     unlinkSync(user);
     expect((await build(out)).changed).toContain("index.html");

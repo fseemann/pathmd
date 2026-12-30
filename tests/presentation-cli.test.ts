@@ -53,7 +53,7 @@ test("build and serve carry presentation flags into published widgets", async ()
     const child = Bun.spawn([process.execPath, "index.ts", "serve", root, "--port", "0", ...flags, "--mode", "progress", "--no-numbers"], { stdout: "pipe", stderr: "inherit" });
     try {
       const first = await child.stdout.getReader().read();
-      const url = new TextDecoder().decode(first.value).split("Paths preview: ")[1].trim();
+      const url = new TextDecoder().decode(first.value).split("pathmd preview: ")[1].trim();
       const response = await fetch(new URL("/map.widget.html", url));
       expect(presentation(await response.text())).toMatchObject({
         ...shared, mode: "progress", numbers: false,

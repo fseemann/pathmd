@@ -82,7 +82,7 @@ for (const theme of ["light", "dark", "print"])
 const wiki = await documents.read(dir + "wiki.md");
 await write(
   dir + "wiki.html",
-  `<!doctype html><title>GitHub Markdown · Paths</title><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:16px/1.6 system-ui;color:#243746;padding:2% 5%}img{max-width:100%}summary{cursor:pointer;font-weight:600}details{padding:14px;border:1px solid #ddd;border-radius:8px;margin:10px 0}</style><main>` +
+  `<!doctype html><title>GitHub Markdown · pathmd</title><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:16px/1.6 system-ui;color:#243746;padding:2% 5%}img{max-width:100%}summary{cursor:pointer;font-weight:600}details{padding:14px;border:1px solid #ddd;border-radius:8px;margin:10px 0}</style><main>` +
     playground.preview(wiki) + "</main>",
 );
 await write(

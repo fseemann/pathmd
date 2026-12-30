@@ -6,7 +6,7 @@
 
 The driver scans a package at the front door. The shopper has another box in transit on the same order.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 1. `pushScan` Send a signed delivery callback with the carrier event ID.
 2. `normalizeScan` Map the delivery code and tracking number to the correct package.
 3. `appendScan` Add the new observation to that package’s history.
@@ -17,7 +17,7 @@ The driver scans a package at the front door. The shopper has another box in tra
 
 A polling job starts before the delivery callback arrives. By the time the history comes back, the tracker has recorded delivery.
 
-<!-- paths:flow -->
+<!-- pathmd:flow -->
 - `fetchScans` Request the shipment history since the last successful poll.
 - `returnScans` Supply the missing depot observation with its original timestamp.
 - `normalizeScan` Translate the depot code to in transit and preserve the scan time.

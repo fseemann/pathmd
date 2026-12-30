@@ -6,7 +6,7 @@ status: pending
 
 ## Context
 
-Paths already supports `inspect` for a Markdown file or wiki directory, including `--format json` and `--node ID`. The architecture model records diagram occurrences, their source definitions, named edges, use cases and document dependencies. Finding every use case that traverses a particular edge currently requires filtering the exported model.
+pathmd already supports `inspect` for a Markdown file or wiki directory, including `--format json` and `--node ID`. The architecture model records diagram occurrences, their source definitions, named edges, use cases and document dependencies. Finding every use case that traverses a particular edge currently requires filtering the exported model.
 
 Defer expanding the analysis CLI. The immediate priority is generating embeddable HTML widgets and static SVGs. Neither export should depend on this proposal, and this decision does not change the rendering strategy discussed in [ADR 0001](0001-separate-compilation-from-diagram-rendering.md).
 
@@ -25,20 +25,20 @@ Keep `inspect --node` working for existing consumers. Implement listing and quer
 ### Proposed usage
 
 ```sh
-paths inspect demo/wiki --format json
+pathmd inspect demo/wiki --format json
 
-paths list diagrams demo/wiki
-paths list nodes demo/wiki
-paths list edges demo/wiki
-paths list usecases demo/wiki
-paths list dependencies demo/wiki
+pathmd list diagrams demo/wiki
+pathmd list nodes demo/wiki
+pathmd list edges demo/wiki
+pathmd list usecases demo/wiki
+pathmd list dependencies demo/wiki
 
-paths query demo/wiki --node Payments
-paths query demo/wiki --edge authorizeCard
-paths query demo/wiki --usecase handle-a-declined-card
-paths query demo/wiki --from Orders --to Payments
-paths query demo/wiki --node Payments --direction incoming
-paths query demo/wiki --node Payments --direction outgoing --format json
+pathmd query demo/wiki --node Payments
+pathmd query demo/wiki --edge authorizeCard
+pathmd query demo/wiki --usecase handle-a-declined-card
+pathmd query demo/wiki --from Orders --to Payments
+pathmd query demo/wiki --node Payments --direction incoming
+pathmd query demo/wiki --node Payments --direction outgoing --format json
 ```
 
 Match node and edge IDs and use-case slugs exactly within each diagram. Identical IDs in independent diagrams are not evidence that they represent the same component. When a shared definition is embedded on multiple pages, retain both the definition and the occurrence so callers can distinguish the declaring diagram from the page documenting a use case.
