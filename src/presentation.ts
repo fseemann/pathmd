@@ -27,7 +27,7 @@ export function parseToolbar(
 export type State = "default" | "active" | "completed" | "dimmed" | "hidden";
 export interface PresentationOptions {
   mode?: (typeof modes)[number];
-  theme?: (typeof themes)[number];
+  theme?: (typeof themes)[number] | DiagramTheme;
   preset?: (typeof presets)[number];
   controls?: (typeof controls)[number];
   flowSelector?: (typeof flowSelectors)[number];
@@ -52,7 +52,7 @@ export function resolvePresentation(...layers: (ExportOptions | undefined)[]): E
   return result;
 }
 export interface DiagramTheme {
-  name: (typeof themes)[number];
+  name: string;
   background: string;
   surface: string;
   text: string;
@@ -63,7 +63,7 @@ export interface DiagramTheme {
   badgeText: string;
   dim: number;
 }
-const palettes: Record<DiagramTheme["name"], DiagramTheme> = {
+export const palettes: Record<(typeof themes)[number], DiagramTheme> = {
   light: {
     name: "light",
     background: "#ffffff",
@@ -160,7 +160,7 @@ export function present(
     fallback,
     edges: edgeStates,
     nodes,
-    theme: palettes[theme],
+    theme: typeof theme === "string" ? palettes[theme] : theme,
     preset,
     badges: [...badges.values()],
     legend,

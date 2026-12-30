@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { buildWiki } from "./wiki";
+import { userConfigPath } from "./config";
 import { parsePresentation, presentationFlags } from "./options";
 import type { PresentationOptions } from "./presentation";
 import type {
@@ -122,9 +123,11 @@ export function previewBuild(
       const modified = (path: string) =>
         previous.sources.get(join(root, path)) !==
         next.sources.get(join(root, path));
+      const user = userConfigPath();
+      const defaultsChanged = modified("paths.json") || previous.sources.get(user) !== next.sources.get(user);
       for (const page of architecture.documents) {
         if (
-          modified("paths.json") ||
+          defaultsChanged ||
           modified(page.path) ||
           architecture.dependencies.some(
             (dep) =>

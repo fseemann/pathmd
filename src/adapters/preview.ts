@@ -1,4 +1,5 @@
 import { documents } from "./files";
+import { userConfigPath } from "../config";
 import { previewClient } from "./preview-client";
 import { lstatSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -62,11 +63,11 @@ export async function servePreview(
     // subdirectories and deletions without following links or watching deps.
     function snapshot() {
       try {
-        return JSON.stringify(
-          documents
-            .list(root)
-            .map((path) => [path, documents.revision!(join(root, path))]),
-        );
+        const user = userConfigPath();
+        return JSON.stringify([
+          documents.isFile?.(user) ? documents.revision!(user) : null,
+          documents.list(root).map((path) => [path, documents.revision!(join(root, path))]),
+        ]);
       } catch {
         return undefined;
       }

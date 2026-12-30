@@ -16,6 +16,41 @@ function cli(...args: string[]) {
   expect(result.exitCode, result.stderr.toString()).toBe(0);
 }
 
+test("user palette and presentation defaults are overridden per project field", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "paths-user-"));
+  const browser = await launch();
+  try {
+    const config = join(dir, "paths", "paths.json"), file = join(dir, "guide.md");
+    await Bun.write(config, JSON.stringify({
+      themes: { ocean: { extends: "dark", background: "#123456", active: "#abcd12" } },
+      presentation: { theme: "ocean", numbers: true, toolbar: "none" },
+    }));
+    await Bun.write(file, diagram + flow);
+    const render = (format: string) => {
+      const out = join(dir, format === "svg" ? "out.svg" : "out.html");
+      const result = Bun.spawnSync([process.execPath, "index.ts", "render", file, "--format", format, "--flow", "copy", "-o", out],
+        { env: { ...process.env, XDG_CONFIG_HOME: dir } });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return out;
+    };
+    const p = await browser.newPage();
+    await p.goto("file://" + render("widget"));
+    expect(await p.locator("body").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(18, 52, 86)");
+    expect(await p.locator("[data-badge]").count()).toBe(1);
+    expect(await p.getByRole("toolbar").count()).toBe(0);
+    await Bun.write(join(dir, "paths.json"), project({ numbers: false }));
+    expect(await Bun.file(render("svg")).text()).toMatch(/#abcd12|171, 205, 18/i);
+    await Bun.write(join(dir, "paths.json"), project({ theme: "print", numbers: false }));
+    await p.goto("file://" + render("widget") + "?project");
+    expect(await p.locator("body").getAttribute("data-theme")).toBe("print");
+    expect(await p.locator("[data-badge]").count()).toBe(0);
+    expect(await p.getByRole("toolbar").count()).toBe(0);
+  } finally {
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 20000);
+
 test("flow selector switches at the configured count and keeps narrow tabs on one row", async () => {
   const dir = mkdtempSync(join(tmpdir(), "paths-selector-"));
   const browser = await launch();
@@ -138,6 +173,9 @@ test("preview loads, edits and removes project defaults without rerendering Merm
   const dir = mkdtempSync(join(tmpdir(), "paths-settings-"));
   const root = join(dir, "wiki"), out = join(dir, "site");
   const config = join(root, "paths.json");
+  const previous = process.env.XDG_CONFIG_HOME;
+  process.env.XDG_CONFIG_HOME = dir;
+  const user = join(dir, "paths", "paths.json");
   let calls = 0;
   try {
     await Bun.write(join(root, "index.md"), diagram + flow);
@@ -163,8 +201,17 @@ test("preview loads, edits and removes project defaults without rerendering Merm
     unlinkSync(config);
     expect((await build(out)).changed).toContain("index.html");
     expect(await widget()).not.toContain('"numbers":false');
+    await Bun.write(user, project({ numbers: true }));
+    expect((await build(out)).changed).toContain("index.html");
+    expect(await widget()).toContain('"numbers":true');
+    await Bun.write(user, JSON.stringify({ themes: { unsafe: { active: "url(example)" } } }));
+    expect((await build(out)).errors.join(" ")).toContain(user);
+    unlinkSync(user);
+    expect((await build(out)).changed).toContain("index.html");
     expect(calls).toBe(1);
   } finally {
+    if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = previous;
     rmSync(dir, { recursive: true, force: true });
   }
 });

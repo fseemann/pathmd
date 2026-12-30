@@ -397,6 +397,24 @@ body[data-theme="dark"] #tabs [aria-pressed="true"] {
 body[data-theme="dark"] .canvas {
   background: radial-gradient(#294346 0.8px, transparent 1px) 0 0/18px 18px;
 }
+body[data-palette], body[data-palette] .canvas {
+  background: var(--paths-background);
+  color: var(--paths-text);
+}
+body[data-palette] :is(section, dialog, input, select, button, aside, code) {
+  background: var(--paths-surface);
+  color: var(--paths-text);
+  border-color: var(--paths-line);
+}
+body[data-palette] :is(p, ol, header, header b, a) {
+  color: var(--paths-text);
+}
+body[data-palette] button:is(:hover, [aria-pressed="true"]),
+body[data-palette] #tabs [aria-pressed="true"] {
+  background: var(--paths-fill);
+  border-color: var(--paths-active);
+  color: var(--paths-text);
+}
 body[data-theme="print"] {
   background: white;
   color: black;

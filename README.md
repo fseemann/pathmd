@@ -133,6 +133,19 @@ To make these defaults persistent, save `my-docs/paths.json` and omit the flags:
 
 Directory commands read `paths.json` in the input root. Single-file commands, including `render`, look beside the Markdown file. Preview reloads when you add, edit or remove the file; invalid settings leave the last good preview visible.
 
+For personal defaults across projects, save `~/.config/paths/paths.json` (or `$XDG_CONFIG_HOME/paths/paths.json` when set to an absolute directory). Both files accept the same settings, including named palettes:
+
+```json
+{
+  "themes": {
+    "ocean": { "extends": "dark", "background": "#102433", "active": "#64d6ff" }
+  },
+  "presentation": { "theme": "ocean", "numbers": true, "toolbar": ["zoom", "fit"] }
+}
+```
+
+Palettes inherit from `light` (default), `dark` or `print`. Override `background`, `surface`, `text`, `line`, `active`, `fill`, `completed` and `badgeText` with `#RRGGBB` colors. Select custom names in JSON; flags, Markdown and URLs still select built-ins. A project can replace a same-named palette or select another theme without changing unrelated preferences. Personal defaults also affect builds and exports, so define shared palettes and settings in the project for consistent output on other machines.
+
 Override just one diagram with a top-level comment immediately before its fence. This example restores Find node on a larger map without changing numbering:
 
 ````markdown
@@ -143,7 +156,7 @@ flowchart LR
 ```
 ````
 
-The same comment can precede a standalone `[System architecture](map.md)` reference. Each setting is resolved independently, from lowest to highest priority: **built-in default → `paths.json` → CLI → diagram comment → shared reference comment → URL**. For example, append `?numbers=0&toolbar=all` to a wiki page or widget URL to try a temporary override.
+The same comment can precede a standalone `[System architecture](map.md)` reference. Each setting is resolved independently, from lowest to highest priority: **built-in default → user config → project `paths.json` → CLI → diagram comment → shared reference comment → URL**. For example, append `?numbers=0&toolbar=all` to a wiki page or widget URL to try a temporary override.
 
 | Setting | Accepted values |
 | --- | --- |
@@ -152,7 +165,7 @@ The same comment can precede a standalone `[System architecture](map.md)` refere
 | `controls` | `full`, `compact`, `none` |
 | `flowSelector` | `auto` (default), `scroll`, `wrap`, `select` |
 | `flowSelectorThreshold` | Positive integer, default `12`. Counts flows, not Overview. |
-| `theme` | `light`, `dark`, `print` |
+| `theme` | `light`, `dark`, `print`, or a custom palette name in JSON |
 | `mode` | `highlight`, `isolate`, `step`, `progress` |
 
 In `auto`, tabs stay on one row and show scroll arrows only when they overflow. At the threshold, a searchable picker with previous/next buttons replaces the tabs. `scroll` keeps single-row tabs at any count, `wrap` restores multiple rows, and `select` always uses the picker. Try `?flowSelector=auto&flowSelectorThreshold=3` or put `<!-- paths:diagram flowSelector=wrap -->` above a diagram.

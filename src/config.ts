@@ -1,8 +1,9 @@
-import { join } from "node:path";
-import { getNodeValue, parseTree, printParseErrorCode, type ParseError } from "jsonc-parser";
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
+import { getNodeValue, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { SourceError } from "./model";
 import type { DocumentStore } from "./ports";
-import { controls, flowSelectors, modes, parseFlowThreshold, parseToolbar, themes, toolbarItems, type PresentationOptions } from "./presentation";
+import { controls, flowSelectors, modes, palettes, parseFlowThreshold, parseToolbar, resolvePresentation, themes, toolbarItems, type DiagramTheme, type PresentationOptions } from "./presentation";
 
 function assign(options: PresentationOptions, key: string, value: unknown, line: number, column: number) {
   const fail = (message: string): never => {
@@ -48,7 +49,7 @@ export function parseDiagramOptions(body: string, line: number, column: number):
 }
 
 // Parse strict JSON with offsets so validation can point to the offending key.
-function parseProject(source: string): PresentationOptions {
+function parseProject(source: string, registry: Map<string, DiagramTheme>): PresentationOptions {
   const errors: ParseError[] = [];
   const root = parseTree(source, errors, { disallowComments: true });
   const position = (offset: number): [number, number] => {
@@ -59,21 +60,72 @@ function parseProject(source: string): PresentationOptions {
   if (errors.length) throw error(`Invalid JSON: ${printParseErrorCode(errors[0].error)}`, errors[0].offset);
   if (root?.type !== "object") throw error("Expected a JSON object", root?.offset ?? 0);
   const options: PresentationOptions = {};
-  for (const [i, property] of (root.children ?? []).entries()) {
-    const [key, settings] = property.children!;
-    if (key.value !== "presentation") throw error(`Unknown project setting: ${key.value}`, key.offset);
-    if (i) throw error("Duplicate presentation settings", key.offset);
-    if (settings.type !== "object") throw error("Expected presentation to be an object", key.offset);
-    for (const field of settings.children ?? []) {
-      const [name, value] = field.children!;
-      assign(options, name.value, getNodeValue(value), ...position(name.offset));
+  function* fields(node: Node, label: string) {
+    if (node.type !== "object") throw error(`Expected ${label} to be an object`, node.offset);
+    const seen = new Set<string>();
+    for (const property of node.children ?? []) {
+      const [key, value] = property.children!;
+      if (seen.has(key.value)) throw error(`Duplicate ${label} setting: ${key.value}`, key.offset);
+      seen.add(key.value);
+      yield { key: key.value as string, value, offset: key.offset };
     }
+  }
+  let settings: Node | undefined;
+  for (const entry of fields(root, "project")) {
+    if (entry.key === "presentation") {
+      settings = entry.value;
+      continue;
+    }
+    if (entry.key !== "themes") throw error(`Unknown project setting: ${entry.key}`, entry.offset);
+    for (const { key: name, value: definition, offset } of fields(entry.value, "themes")) {
+      if (!/^[a-zA-Z][\w-]*$/.test(name) || Object.hasOwn(palettes, name))
+        throw error(`Invalid or reserved theme name: ${name}`, offset);
+      let base = palettes.light;
+      const colors: Record<string, string> = {};
+      for (const { key, value, offset } of fields(definition, name)) {
+        if (key === "extends") {
+          const parent = themes.find(t => t === value.value);
+          if (!parent) throw error("Expected extends to be light, dark or print", offset);
+          base = palettes[parent];
+        } else {
+          if (key === "name" || key === "dim" || !Object.hasOwn(base, key))
+            throw error(`Unknown palette color: ${key}`, offset);
+          if (value.type !== "string" || !/^#[\da-f]{6}$/i.test(value.value))
+            throw error(`Expected ${key} to be a #RRGGBB color`, offset);
+          colors[key] = value.value;
+        }
+      }
+      registry.set(name, { ...base, ...colors, name });
+    }
+  }
+  if (settings) for (const { key, value, offset } of fields(settings, "diagram")) {
+    const custom = key === "theme" && registry.get(value.value);
+    if (custom) options.theme = custom;
+    else assign(options, key, getNodeValue(value), ...position(offset));
   }
   return options;
 }
 
+export function userConfigPath() {
+  const dir = process.env.XDG_CONFIG_HOME;
+  return join(dir && isAbsolute(dir) ? dir : join(homedir(), ".config"), "paths", "paths.json");
+}
+
 export async function projectOptions(documents: DocumentStore, root: string, files?: ReadonlySet<string>) {
   const file = join(root, "paths.json");
+  const registry = new Map<string, DiagramTheme>();
+  const user = userConfigPath();
+  let defaults: PresentationOptions = {};
+  if (user !== file && documents.isFile?.(user)) {
+    try {
+      defaults = parseProject(await documents.read(user), registry);
+    } catch (error) {
+      if (error instanceof SourceError) throw Error(`${user}:${error.line}:${error.column}: ${error.message}`);
+      throw error;
+    }
+  }
   const present = files ? files.has("paths.json") : documents.isFile?.(file);
-  return present ? parseProject(await documents.read(file)) : {};
+  const project = present ? parseProject(await documents.read(file), registry) : {};
+  if (typeof defaults.theme === "object") defaults.theme = registry.get(defaults.theme.name);
+  return resolvePresentation(defaults, project);
 }

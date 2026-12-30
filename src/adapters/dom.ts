@@ -1,3 +1,4 @@
+import type { PresentationOptions } from "../presentation";
 import { paint } from "./paint";
 import { mountViewport } from "./viewport";
 import { mountStepsPanel } from "./steps-panel";
@@ -27,6 +28,18 @@ function bindDownload(source?: string) {
     };
 }
 
+function applyTheme(theme: PresentationOptions["theme"] = "light") {
+  const { body } = document;
+  if (typeof theme === "string") {
+    body.dataset.theme = theme;
+    return;
+  }
+  body.dataset.theme = theme.name;
+  body.dataset.palette = "";
+  for (const key of ["background", "surface", "text", "line", "fill", "active"] as const)
+    body.style.setProperty(`--paths-${key}`, theme[key]);
+}
+
 // Keep Mermaid IDs isolated, but ship the viewer bundle only once per file.
 export function mountCollection() {
   const collection = document.getElementById("collection");
@@ -34,7 +47,7 @@ export function mountCollection() {
   const { source, theme } = JSON.parse(collection.textContent!);
   bindDownload(source);
   const settings = new URLSearchParams(location.search);
-  document.body.dataset.theme = themes.find(t => t === settings.get("theme")) ?? theme ?? "light";
+  applyTheme(themes.find(t => t === settings.get("theme")) ?? theme);
   const script = document.getElementById("viewer")!;
   script.dataset.query = settings.toString();
   const frames: HTMLIFrameElement[] = [];
@@ -82,7 +95,7 @@ export const dom: ViewerHost = {
           (settings.get("mode") === "compact"
             ? "compact"
             : (opts.controls ?? "full")));
-    document.body.dataset.theme = opts.theme;
+    applyTheme(opts.theme);
     if (layout === "compact" || settings.get("mode") === "compact")
       main.dataset.mode = "compact";
     if (layout === "none") main.dataset.controls = "false";
