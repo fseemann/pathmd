@@ -245,7 +245,7 @@ export async function buildWiki(
         const body = doc.html({ links, embeds, anchors: true });
         await site.write(
           htmlPath(path),
-          layout(entries, htmlPath(path), pageTitle, body, navigation.script()),
+          layout(entries, htmlPath(path), pageTitle, body, navigation.script(), defaults.theme),
         );
       } catch (err) {
         throw Error(`${path}: ${(err as Error).message}`);

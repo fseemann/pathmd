@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { prose } from "./prose";
 import { parseDiagramOptions } from "../config";
 import type { Markdown, ParsedDocument } from "../ports";
 import { SourceError, type Heading, type DiagramBlock, type FlowBlock, type FlowStep, type Reference } from "../model";
@@ -6,7 +7,7 @@ import { SourceError, type Heading, type DiagramBlock, type FlowBlock, type Flow
 const marker = /^<!--[ \t]*paths:flow(?:[ \t]+"([^"\n]*?)")?[ \t]*-->[ \t]*$/;
 
 function parser() {
-  const md = new MarkdownIt({ html: false });
+  const md = new MarkdownIt({ html: false }).use(prose);
   // Recognize only our own blocks, without enabling Markdown's HTML rules.
   md.block.ruler.before("paragraph", "paths_marker", (state, line, _end, silent) => {
     // Let an outdented marker end a list paragraph, but only emit it at top level.
@@ -27,6 +28,11 @@ function parser() {
 }
 
 type Tokens = ReturnType<ReturnType<typeof parser>["parse"]>;
+
+function inlineTitle(token?: Tokens[number]) {
+  if (!token?.children?.some(child => child.type === "paths_open")) return token?.content ?? "";
+  return token.children.map(child => child.type === "softbreak" ? " " : child.content).join("");
+}
 
 function applyDiagramMarkers(markers: Tokens, targets: Map<number, DiagramBlock | Reference>, lines: string[]) {
   const errors: SourceError[] = [];
@@ -109,7 +115,7 @@ export const markdown: Markdown = {
     for (const [i, t] of tokens.entries()) {
       if (t.type === "paths_diagram") diagramMarkers.push(t);
       if (t.type === "heading_open") {
-        const text = tokens[i + 1].content;
+        const text = inlineTitle(tokens[i + 1]);
         const stem = text
           .toLowerCase()
           .replace(/[^\p{L}\p{N}\s_-]/gu, "")
@@ -178,6 +184,7 @@ export const markdown: Markdown = {
           slot: i + 1,
           after: t.map?.[1] ?? 0,
           architecture:
+            tokens[i + 1]?.type === "paragraph_close" &&
             attr === "href" &&
             child === t.children![0] &&
             t.content.startsWith("[System architecture]("),
@@ -189,7 +196,7 @@ export const markdown: Markdown = {
     }
     return {
       source,
-      title: tokens.find((t) => t.type === "inline")?.content || "Paths",
+      title: inlineTitle(tokens.find((t) => t.type === "inline")) || "Paths",
       headings,
       flowBlocks,
       diagrams,

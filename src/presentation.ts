@@ -101,6 +101,13 @@ export const palettes: Record<(typeof themes)[number], DiagramTheme> = {
     dim: 0.4,
   },
 };
+export const paletteKeys = ["background", "surface", "text", "line", "active", "fill", "completed", "badgeText"] as const;
+
+export function paletteVariables(theme: PresentationOptions["theme"] = "light") {
+  const palette = typeof theme === "string" ? palettes[theme] : theme;
+  return paletteKeys.map(key => `--paths-${key}:${palette[key]}`).join(";");
+}
+
 export interface Presentation {
   nodes: Record<string, State>;
   edges: Record<string, State>;
