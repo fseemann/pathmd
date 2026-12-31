@@ -1,17 +1,21 @@
 # pathmd
 
-Turn a Markdown folder into a searchable wiki with interactive Mermaid diagrams. With Node.js 22 or newer, run `npx @pathmd/cli serve` from that folder and open the printed URL. Changes reload automatically. Add `--port 0` to pick an available port instead of 3000.
+**One diagram, many flows.** Turn a Mermaid flowchart and numbered Markdown lists into interactive walkthroughs. With Node.js 22 or newer, preview one file as you edit it:
 
 ```sh
-npx @pathmd/cli serve docs
-npx @pathmd/cli validate docs
-npx @pathmd/cli build docs -o site
-npx @pathmd/cli render docs/orders.md --format widget -o orders.html
+npx @pathmd/cli serve orders.md
 ```
 
-Keep the output outside the source folder. Use a dedicated output directory: a successful wiki build replaces its contents. Interactive diagrams render offline in the reader’s browser. Validation checks syntax and references, not final layout.
+Open the printed URL. Save changes to the diagram or its steps to reload the preview. Add `--port 0` to pick an available port instead of 3000.
 
-For repeated use, run `npm install -g @pathmd/cli`, then `pathmd serve`.
+```sh
+npx @pathmd/cli render orders.md -o orders.html
+npx @pathmd/cli render orders.md --format widget -o widget.html
+```
+
+Interactive pages and widgets work offline. To preview a whole folder, use `npx @pathmd/cli serve docs`.
+
+For repeated use, run `npm install -g @pathmd/cli`, then `pathmd serve orders.md`.
 
 Save project settings in `pathmd.json` and personal defaults in `~/.config/pathmd/pathmd.json` (or `$XDG_CONFIG_HOME/pathmd/pathmd.json` when set to an absolute directory). Use `<!-- pathmd:diagram numbers=true -->` above a Mermaid fence and `<!-- pathmd:flow -->` before a flow's step list. Legacy `paths.json`, `~/.config/paths/paths.json` and `paths:` markers still work as fallbacks; the new names take precedence for the same scope or target.
 
@@ -22,7 +26,8 @@ For SVG or GitHub Markdown, install the renderer alongside pathmd in your projec
 ```sh
 npm install -D @pathmd/cli playwright
 npx playwright install chromium --only-shell
-npx pathmd render docs/orders.md --format svg -o orders.svg
+npx pathmd render orders.md --format svg -o orders.svg
+npx pathmd render orders.md --format github-markdown -o walkthrough.md
 ```
 
 Linux hosts also need Chromium’s system libraries. See the [authoring guide and examples](https://github.com/fseemann/pathmd#readme).

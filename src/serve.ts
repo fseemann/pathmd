@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { loadDocument } from "./document";
+import { renderDocument } from "./html";
 import { buildWiki } from "./wiki";
 import { projectConfigNames, userConfigPaths } from "./config";
 import { parsePresentation, presentationFlags } from "./options";
@@ -10,7 +12,7 @@ import type {
   PreviewUpdate,
   ParsedDocument,
 } from "./ports";
-import type { RenderedDiagram } from "./model";
+import { compileDocument, type RenderedDiagram } from "./model";
 import { InvalidWiki } from "./architecture";
 import { formatDiagnostic } from "./diagnostics";
 
@@ -172,12 +174,25 @@ export async function serve(
   });
   const port = Number(values.port);
   if (positionals.length > 1 || !/^\d+$/.test(values.port) || port > 65535)
-    throw Error("Expected serve [DIRECTORY] [--port 0..65535]");
+    throw Error("Expected serve [INPUT.md|DIRECTORY] [--port 0..65535]");
   const presentation = parsePresentation(values, true);
   const root = services.documents.canonicalRoot(positionals[0] ?? ".");
-  if (!services.documents.isDirectory(root))
-    throw Error("Expected a wiki directory");
-  const generate = previewBuild(root, services, presentation);
+  const directory = services.documents.isDirectory(root);
+  if (!directory && (!/\.md$/i.test(root) || !services.documents.isFile?.(root)))
+    throw Error("Expected a Markdown file or directory");
+  const generate = directory
+    ? previewBuild(root, services, presentation)
+    : async (output: string) => {
+        if (!services.documents.isFile?.(root)) throw Error(`Missing file: ${root}`);
+        const { doc, presentation: settings } = await loadDocument(root, services, presentation);
+        // A draft can be plain Markdown before the first diagram is added.
+        const sections = doc.diagrams.length || doc.diagramErrors?.length || doc.flowBlocks.length
+          ? await compileDocument(doc, services.diagrams, "interactive", settings)
+          : [];
+        const html = await renderDocument(doc, sections, services.viewer, false, settings.theme);
+        await services.documents.publish(root, output, site => site.write("index.html", html));
+        return { errors: [], changed: ["index.html"] };
+      };
   const server = await transport.start(root, port, async (output) => {
     const result = await generate(output);
     for (const error of result.errors) console.error(error);

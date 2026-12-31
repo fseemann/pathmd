@@ -40,7 +40,7 @@ try {
   assert.throws(() => run("render", "index.md", "--format", "svg", "-o", "../map.svg"),
     /Playwright is missing[\s\S]*\n  npm install -D @pathmd\/cli playwright\n  npx playwright install chromium --only-shell\n/);
   assert(!existsSync(join(dir, "map.svg")));
-  for (const [workingDir, args] of [[cwd, ["serve", "--port", "0"]], [dir, ["serve", "wiki", "--port", "0"]], [cwd, []]] as const) {
+  for (const [workingDir, args] of [[cwd, ["serve", "index.md", "--port", "0"]], [cwd, ["serve", "--port", "0"]], [dir, ["serve", "wiki", "--port", "0"]], [cwd, []]] as const) {
     const server = spawn(cli, args, { cwd: workingDir, env, stdio: ["ignore", "pipe", "inherit"] });
     const exited = once(server, "exit");
     try {

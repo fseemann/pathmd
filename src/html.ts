@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { CompiledSection, DiagramModel, ViewerModel } from "./model";
 import type { ParsedDocument, ViewerAssets } from "./ports";
+import type { PresentationOptions } from "./presentation";
 import { escapeHtml } from "./escape";
-const header = `<header><b>⌘ &nbsp; pathmd</b> / Architecture wiki <button id="download">↓ Markdown</button></header>`;
+const header = `<header><b>⌘ &nbsp; pathmd</b> <button id="download">↓ Markdown</button></header>`;
 
 function page(title: string, css: string, widget: boolean, body: string, id: string, data: object) {
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
@@ -20,9 +21,17 @@ function finish(html: string, script: string, widget: boolean) {
     `<script id="viewer">${script}</script></body></html>`;
 }
 
-export async function renderDocument(doc: ParsedDocument, sections: CompiledSection[], viewer: ViewerAssets, widget: boolean) {
-  const { model, presentation } = sections[0];
-  if (sections.length === 1) return renderHtml(doc, model, viewer, widget, presentation.flow, presentation);
+export async function renderDocument(
+  doc: ParsedDocument,
+  sections: CompiledSection[],
+  viewer: ViewerAssets,
+  widget: boolean,
+  fallbackTheme?: PresentationOptions["theme"],
+) {
+  if (sections.length === 1) {
+    const { model, presentation } = sections[0];
+    return renderHtml(doc, model, viewer, widget, presentation.flow, presentation);
+  }
   const { css, script } = await viewer.load();
   const embeds = new Map<number, string>();
   const flowLinks = new Map<number, string>();
@@ -33,7 +42,7 @@ export async function renderDocument(doc: ParsedDocument, sections: CompiledSect
     model.flows.forEach((f, j) => flowLinks.set(part.doc.flowBlocks[j].list!.start, f.slug));
   }
   const body = widget ? [...embeds.values()].join("") : header + doc.html({ embeds, flowLinks });
-  const data = { source: widget ? undefined : doc.source, theme: presentation.theme };
+  const data = { source: widget ? undefined : doc.source, theme: sections[0]?.presentation.theme ?? fallbackTheme };
   return finish(page(doc.title, css + "iframe{display:block;width:100%;border:0}", widget, body, "collection", data), script, widget);
 }
 export async function renderHtml(

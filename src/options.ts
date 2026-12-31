@@ -74,7 +74,7 @@ export const usage = `Usage: pathmd [COMMAND] [arguments] [options]
 
 With no arguments, preview the current folder on an available port.
 
-  serve [DIRECTORY]              Preview a wiki with live reload (default: current folder)
+  serve [INPUT.md|DIRECTORY]     Preview a Markdown file or folder with live reload
   build DIRECTORY                Export a wiki as HTML, Markdown or widgets
   validate INPUT.md|DIRECTORY    Check diagrams, flows and references
   inspect INPUT.md|DIRECTORY     Explore architecture and node usage
@@ -101,13 +101,13 @@ const interactiveHelp = `  --controls STYLE     full, compact or none
 export function help(command: string) {
   switch (command) {
     case "serve":
-      return `Usage: pathmd serve [DIRECTORY] [--port PORT] [options]
-Preview a wiki locally and reload changes. DIRECTORY defaults to the current folder. Press Ctrl+C to stop.
+      return `Usage: pathmd serve [INPUT.md|DIRECTORY] [--port PORT] [options]
+Preview one Markdown file or a directory with live reload. Defaults to the current folder. Press Ctrl+C to stop.
   --port PORT          Listen on PORT (default: 3000; 0 picks a free port)
 ${presentationHelp}
 ${interactiveHelp}
 
-Example: pathmd serve --port 0`;
+Example: pathmd serve tracking.md --port 0`;
     case "build":
       return `Usage: pathmd build DIRECTORY [options]
 Build a wiki. Rebuilding replaces the contents of the managed output directory.

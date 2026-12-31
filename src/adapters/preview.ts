@@ -1,5 +1,5 @@
 import { documents } from "./files";
-import { userConfigPaths } from "../config";
+import { projectConfigNames, userConfigPaths } from "../config";
 import { previewClient } from "./preview-client";
 import {
   createReadStream,
@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { dirname, extname, join, relative, sep } from "node:path";
 
 const mime: Record<string, string> = {
   apng: "image/apng",
@@ -126,11 +126,14 @@ export async function servePreview(
     }
     // Compare inventory metadata, not file contents. Covers atomic saves, new
     // subdirectories and deletions without following links or watching deps.
+    const watched = documents.isFile?.(root)
+      ? [root, ...projectConfigNames.map(name => join(dirname(root), name))]
+      : undefined;
     function snapshot() {
       try {
         return JSON.stringify([
-          userConfigPaths().map(path => documents.isFile?.(path) ? documents.revision!(path) : null),
-          documents
+          [...userConfigPaths(), ...(watched ?? [])].map(path => documents.isFile?.(path) ? documents.revision!(path) : null),
+          watched ? [] : documents
             .list(root)
             .map((path) => [path, documents.revision!(join(root, path))]),
         ]);

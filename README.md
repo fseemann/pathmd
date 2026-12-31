@@ -4,73 +4,45 @@
 
 [Try it live](https://fseemann.github.io/pathmd/) · [Playground](https://fseemann.github.io/pathmd/playground/) · [Examples](#examples)
 
-pathmd turns a folder of Markdown files into a searchable wiki. Name the arrows in a Mermaid flowchart and list them in Markdown so readers can follow a request step by step.
+**One diagram, many flows.** pathmd turns a Mermaid flowchart and numbered Markdown lists into interactive walkthroughs. Show how checkout, refunds and shipping move through the same system without redrawing it for each flow.
 
 ## Quick start
 
-With Node.js 22 or newer, run this in your Markdown folder:
+With Node.js 22 or newer, save [the example below](#write-your-first-flow) as `tracking.md` or use your own Markdown file. Preview it while you edit:
 
 ```sh
-npx @pathmd/cli serve
+npx @pathmd/cli serve tracking.md
 ```
 
-For the shorter `pathmd` commands below, [install the CLI](#npm-package) or [run from source](#setup).
+Open the printed URL. Change a Mermaid arrow or a step description in your editor and save. The preview reloads without building a wiki or serving the rest of the folder. If a step references an unknown arrow, the last good preview stays visible while you fix it. Use `--port 0` for a free port or Ctrl+C to stop.
 
-Open the printed URL and edit a page to see it reload. `pathmd serve` uses port 3000 by default. Run `pathmd` without arguments to pick an available port. To preview another folder, use `pathmd serve my-docs`.
+### Render an HTML page or widget
 
-Preview, validation and interactive HTML work without installing Chromium. Only SVG and GitHub Markdown exports need the [static renderer](#optional-static-renderer).
-
-### Embed an SVG in Markdown
-
-With the [static renderer](#optional-static-renderer) installed, render the [sample `tracking.md`](#write-your-first-flow) or substitute your own file:
+Keep the surrounding Markdown in a standalone page, or export just the interactive diagram and its steps as a widget. Both work offline and need no Chromium installation.
 
 ```sh
-pathmd render tracking.md --format svg -o tracking.svg
-```
-
-Put the SVG beside the README or wiki page where you want it to appear:
-
-```markdown
-![Shipment tracking](./tracking.svg)
-```
-
-By default the image shows the whole diagram. Add `--flow track-shipment` to highlight just the calls in the **Track shipment** list.
-
-### Explore the interactive widget
-
-To let readers step through calls, render the same file as a self-contained HTML widget:
-
-```sh
-pathmd render tracking.md --format widget --numbers -o widget.html
+npx @pathmd/cli render tracking.md -o tracking.html
+npx @pathmd/cli render tracking.md --format widget --numbers -o widget.html
 ```
 
 Open `widget.html` offline or [embed it in a web page](#publishing). Use **←** and **→** to follow the request and **Esc** to see the whole flow. Add more lists to the same diagram and readers can switch between flows, as in this example:
 
 ![pathmd widget switching between checkout, cancellation and tracking, then focusing on the charge, refund and carrier lookup](docs/images/paths-widget.gif)
 
-### Publish a walkthrough with `github-markdown`
+### Export SVG or GitHub Markdown
 
-For readers browsing a repository on GitHub, generate a Markdown page with a collapsible section for each flow:
-
-```sh
-pathmd render tracking.md --format github-markdown -o walkthrough.md
-```
-
-Commit `walkthrough.md` and `walkthrough-assets/` together. The page links to the generated SVGs using relative paths and needs no scripts.
-
-### Build a searchable wiki
-
-Point pathmd at a folder of Markdown files to add navigation and search. You can mix ordinary pages with diagrams and [reuse one diagram across pages](#build-a-directory).
+Install the static renderer alongside the CLI in your project, then use the local `pathmd` executable:
 
 ```sh
-mkdir -p my-docs
-cp tracking.md my-docs/
-pathmd serve my-docs --port 0
+npm install -D @pathmd/cli playwright
+npx playwright install chromium --only-shell
+npx pathmd render tracking.md --format svg -o tracking.svg
+npx pathmd render tracking.md --format github-markdown -o walkthrough.md
 ```
 
-Open the printed URL. Edit a page to see the preview reload. When you’re ready to publish, run `pathmd build my-docs --out dist/wiki`.
+Embed the SVG with `![Shipment tracking](./tracking.svg)`. By default it shows the whole diagram. Add `--flow track-shipment` to highlight the calls in **Track shipment**.
 
-![Parcel handbook with page search, navigation and the declined-card flow selected on the Checkout decisions page](docs/images/parcel-handbook.png)
+For a collapsible walkthrough on GitHub, commit `walkthrough.md` and `walkthrough-assets/` together. The page uses relative image links and needs no scripts.
 
 ### Write your first flow
 
@@ -98,15 +70,18 @@ Use your own node names, arrow IDs and descriptions. The heading **Track shipmen
 
 ## CLI usage
 
+The rest of this guide uses `pathmd` for brevity. Run `npx @pathmd/cli` instead, [install the CLI](#npm-package) or [run from source](#setup).
+
 Replace `tracking.md`, `my-docs/` and the node ID `Shipping` with your own file, directory and Mermaid node ID.
 
 Run `pathmd --help` for the command list or `pathmd render --help` for options and an example. Help needs no input and writes no files.
 
 | Task | Example |
 | --- | --- |
-| [Preview a wiki](#authoring-loop) on an available port | `pathmd serve my-docs --port 0` |
+| [Preview one file](#authoring-loop) | `pathmd serve tracking.md` |
+| Preview a folder on an available port | `pathmd serve my-docs --port 0` |
 | Check a wiki and fail on warnings | `pathmd validate my-docs --strict` |
-| Find a node by its Mermaid ID | `pathmd inspect my-docs --node Shipping` |
+| Find a node by its Mermaid ID | `pathmd inspect tracking.md --node Shipping` |
 | [Build a wiki](#build-a-directory) into a dedicated output directory | `pathmd build my-docs --out dist/wiki` |
 | [Render one document](#diagram-presentation-and-export) as interactive HTML | `pathmd render tracking.md -o tracking.html` |
 
@@ -114,27 +89,27 @@ Use `--format widget` for a single document and `--format widgets` for a directo
 
 ## Authoring loop
 
-Run the preview in one terminal and the remaining commands in another:
+Run the preview in one terminal and the remaining commands in another. File preview watches the selected file and its settings. Use a directory for shared diagrams, linked pages and local assets.
 
 ```sh
-pathmd serve my-docs --port 3000
-pathmd validate my-docs --strict --format json
-pathmd inspect my-docs --node Shipping
-pathmd inspect my-docs --format json > architecture.json
+pathmd serve tracking.md --port 3000
+pathmd validate tracking.md --strict --format json
+pathmd inspect tracking.md --node Shipping
+pathmd inspect tracking.md --format json > architecture.json
 ```
 
-Open the printed loopback address, select a step and edit a Markdown file. Preview watches the directory, reuses unchanged Markdown and parsed diagrams, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
+For directory previews, `pathmd serve my-docs` watches the directory, reuses unchanged Markdown and parsed diagrams, and reloads affected pages, including consumers of shared diagrams. Navigation changes refresh the whole preview. A failed build shows errors over the last good site; fixing the source clears them. The preview stages a complete temporary site on each successful build, not partial writes to your published directory. Use `--port 0` for an available port and Ctrl+C to stop.
 
 ### Diagram settings
 
 Show step numbers and keep Zoom and Fit without the Find node picker:
 
 ```sh
-pathmd serve my-docs --numbers --toolbar zoom,fit
-pathmd build my-docs --numbers --toolbar zoom,fit -o dist/wiki
+pathmd serve tracking.md --numbers --toolbar zoom,fit
+pathmd render tracking.md --numbers --toolbar zoom,fit -o tracking.html
 ```
 
-To make these defaults persistent, save `my-docs/pathmd.json` and omit the flags:
+To make these defaults persistent, save `pathmd.json` beside `tracking.md` and omit the flags:
 
 ```json
 {
@@ -251,14 +226,14 @@ Install globally to run `pathmd` from any Markdown folder:
 
 ```sh
 npm install -g @pathmd/cli
-pathmd serve
+pathmd serve tracking.md
 ```
 
 Or install in a project and use the local executable:
 
 ```sh
 npm install -D @pathmd/cli
-npx pathmd serve
+npx pathmd serve tracking.md
 ```
 
 See the [package guide](npm/README.md) for more examples.

@@ -7,9 +7,7 @@ import { runtime, preview } from "./src/runtime";
 import { serve } from "./src/serve";
 import { build } from "./src/build";
 import { renderDocument } from "./src/html";
-import { dirname } from "node:path";
-import { ProjectConfigError, projectOptions } from "./src/config";
-import { resolvePresentation } from "./src/presentation";
+import { loadDocument } from "./src/document";
 async function main() {
   const args = process.argv.slice(2);
   if (!args.length) return serve([".", "--port", "0"], runtime, preview);
@@ -27,18 +25,10 @@ async function main() {
   const { file, out, format, presentation: cli } = options(args);
   const widget = format === "widget";
   const capture = format === "svg" || format === "github-markdown";
-  const { documents, markdown, diagrams, viewer } = runtime;
-  const project = await projectOptions(documents, dirname(file)).catch(error => {
-    if (error instanceof ProjectConfigError) throw Error(`${error.file}:${error.line}:${error.column}: ${error.message}`);
-    throw error;
-  });
-  const presentation = resolvePresentation(project, cli);
-  const doc = markdown.parse(await documents.read(file));
+  const { documents, viewer } = runtime;
+  const { doc, presentation } = await loadDocument(file, runtime, cli);
   const sections = await compileDocument(
-    doc,
-    diagrams,
-    capture ? "snapshots" : "interactive",
-    presentation,
+    doc, runtime.diagrams, capture ? "snapshots" : "interactive", presentation,
   );
   if (capture) {
     const files = staticFiles(sections, out, format, presentation);

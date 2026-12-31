@@ -16,6 +16,43 @@ async function fixture() {
   await Bun.write(join(root, "other.md"), "# Other");
   return { dir, root };
 }
+test("serve previews only the selected Markdown file and reloads edits and settings", async () => {
+  const { dir, root } = await fixture();
+  const file = join(root, "tracking.md");
+  const source = `# Tracking\n\n${map}\n\n## Track\n\n<!-- pathmd:flow -->\n1. \`first\` Start`;
+  await Bun.write(file, source);
+  const browser = await launch();
+  const child = Bun.spawn([process.execPath, "index.ts", "serve", file, "--port", "0", "--numbers"],
+    { stdout: "pipe", stderr: "inherit" });
+  try {
+    const first = await child.stdout.getReader().read();
+    const url = new TextDecoder().decode(first.value).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+    expect(url).toBeTruthy();
+    const page = await browser.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto(url!);
+    await page.locator("button[data-edge=first]").click();
+    await page.locator("[data-badge=first]").waitFor();
+    expect((await fetch(`${url}/other.html`)).status).toBe(404);
+    expect((await fetch(`${url}/other.md`)).status).toBe(404);
+    await Bun.write(join(root, "pathmd.json"), JSON.stringify({ presentation: { theme: "dark" } }));
+    await page.locator('body[data-theme="dark"]').waitFor();
+    await Bun.write(file, "# Draft before adding a diagram");
+    await page.getByRole("heading", { name: "Draft before adding a diagram" }).waitFor();
+    expect(await page.locator("body").getAttribute("data-theme")).toBe("dark");
+    await Bun.write(file, source.replace(" C", " Updated"));
+    await page.locator("g.node").filter({ hasText: "Updated" }).waitFor();
+    await Bun.write(file, source.replace("`first`", "`typo`"));
+    await page.getByText(/unknown edge typo/).first().waitFor();
+    await Bun.write(file, source + "\n\nRecovered");
+    await page.getByText("Recovered").waitFor();
+  } finally {
+    child.kill();
+    await child.exited;
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 45000);
 test("incremental preview reuses shared geometry, invalidates owners and preserves last good output", async () => {
   const { dir, root } = await fixture();
   const output = join(dir, "dist");
